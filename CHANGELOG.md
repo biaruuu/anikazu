@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.1-Beta
+
+### Improved
+- **More accurate skip times:** they are loaded once the video's real length is known and dropped when they were made for a
+  different cut (length differs by more than 25s). Overlaps are merged, times are clamped to the video, and an intro can't
+  start in the last third or an outro in the first third. The lookup retries once on a network error, and "no data" answers are remembered.
+
 ## 1.7.0-Beta
 
 ### Added

@@ -612,14 +612,22 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		return 0;
 	}
 
+	private boolean skipRequested;
+
 	private void loadSkipTimes() {
+		// Needs the real length of the video to check that the times belong to this cut
+		if(skipRequested) return;
+		var seconds = player.getDuration() > 0 ? player.getDuration() / 1000.0 : 0;
+		if(seconds <= 0) return;
+		skipRequested = true;
+
 		var url = episode != null ? episode.getUrl() : null;
 		var parts = url != null ? url.split(":") : new String[0];
 		if(parts.length != 3 || !"auto".equals(parts[0])) return;
 
 		new Thread(() -> {
 			try {
-				var found = com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.fetch(this, parts[1], Integer.parseInt(parts[2]));
+				var found = com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.fetch(this, parts[1], Integer.parseInt(parts[2]), seconds);
 				if(!isDestroyed()) runOnUiThread(() -> segments = found);
 			} catch(Exception ignored) {}
 		}, "skip-times").start();
@@ -656,7 +664,6 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		if(episode != null) {
 			binding.title.setText(episode.getTitle());
-			loadSkipTimes();
 
 			source.getVideos(episode, new ExtensionProvider.ResponseCallback<>() {
 				@Override
@@ -751,6 +758,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				isVideoBuffering = false;
 
 				binding.slider.setDuration(player.getDuration());
+				loadSkipTimes();
 
 				binding.loadingCircle.setVisibility(View.GONE);
 				binding.pause.setVisibility(View.VISIBLE);
