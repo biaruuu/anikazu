@@ -47,7 +47,7 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 	private static final String URL_PREFIX = "auto";
 	private static final Pattern HEIGHT = Pattern.compile("(\\d{3,4})\\s*p", Pattern.CASE_INSENSITIVE);
 	private static final Pattern RESOLUTION = Pattern.compile("RESOLUTION=\\d+x(\\d+)");
-	private static final long DEADLINE_MS = 32_000, GRACE_MS = 2_500;
+	private static final long DEADLINE_MS = 32_000, GRACE_MS = 5_000;
 	private static final long CACHE_MS = 4 * 60_000;
 	private static final Map<String, Cached> CACHE = new ConcurrentHashMap<>();
 
@@ -277,6 +277,16 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 
 	private List<CatalogVideo> resolve(Context context, String anilistId, int number) throws Exception {
 		var info = AniMedia.load(context, anilistId);
+
+		// Never guess: refuse episodes that can't exist for this season or haven't aired yet
+		if(number < 1 || (info.episodes > 0 && number > info.episodes)) {
+			throw new ZeroResultsException("This season has no episode " + number, R.string.nothing_found);
+		}
+
+		if(info.nextEpisode > 0 && number >= info.nextEpisode && info.nextAiringAt * 1000 > System.currentTimeMillis()) {
+			throw new ZeroResultsException("Episode " + number + " has not aired yet", R.string.nothing_found);
+		}
+
 		var pool = Executors.newFixedThreadPool(32);
 
 		try {
@@ -324,6 +334,7 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 			// Subbed first, then by quality and measured speed
 			all.sort(Comparator
 					.comparingInt((Candidate c) -> "sub".equals(c.audio) ? 0 : 1)
+					.thenComparingInt((Candidate c) -> -tier(c.height))
 					.thenComparingDouble(c -> -score(c)));
 
 			var subtitlesByAudio = collectSubtitles(context, all);
@@ -355,6 +366,16 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 		} finally {
 			pool.shutdownNow();
 		}
+	}
+
+	/** Quality always wins, speed only breaks ties between servers of the same tier. */
+	private static int tier(int height) {
+		if(height >= 2160) return 5;
+		if(height >= 1440) return 4;
+		if(height >= 1080) return 3;
+		if(height >= 720) return 2;
+		if(height >= 480) return 1;
+		return 0;
 	}
 
 	private static double score(@NonNull Candidate c) {

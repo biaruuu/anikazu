@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.0-Beta
+
+### Added
+- **Skip Intro / Skip Outro / Skip Recap** button in the player, using AniSkip times for the exact season and episode.
+  It appears while the segment plays; an outro that runs to the end jumps to the end of the episode.
+
+### Changed
+- **Best quality wins:** servers are ranked by resolution tier first (4K, 1440p, 1080p, 720p...), speed only breaks ties.
+  Waits a little longer for slow servers so a 1080p stream isn't missed. On a slow connection the player starts on the best
+  resolution the network can carry, and HLS streams keep adapting on their own.
+- **Quality menu shows resolutions only** (Auto, 1080p, 720p...). Server names are never shown; a failed stream moves on to the next server silently.
+- **Episode accuracy:** episodes beyond the season's count or not aired yet are refused instead of guessing.
+
 ## 1.6.0-Beta
 
 ### Added

@@ -292,6 +292,22 @@
 
     </LinearLayout>
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/skip_segment"
+        android:visibility="gone"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginBottom="96dp"
+        android:layout_marginEnd="24dp"
+        android:text="Skip Intro"
+        app:backgroundTint="#E6FFFFFF"
+        android:textColor="#000"
+        app:icon="@drawable/ic_round_skip_next_24"
+        app:iconTint="#222"
+        app:rippleColor="#55000000"
+        tools:ignore="HardcodedText" />
+
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:id="@+id/loading_circle"
         android:layout_width="wrap_content"

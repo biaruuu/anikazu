@@ -262,7 +262,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			public void run() {
 				if(isDestroyed()) return;
 				controller.updateTimers();
-				runDelayed(this, 1_000);
+				updateSkipButton();
+				runDelayed(this, 500);
 			}
 		};
 
@@ -273,6 +274,18 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		setupButton(binding.settings, controller::openSettingsDialog);
 
 		binding.quickSkip.setVisibility(View.GONE);
+
+		binding.skipSegment.setOnClickListener(v -> {
+			if(currentSegment == null) return;
+			var end = (long) (currentSegment.end() * 1000);
+			var duration = player.getDuration();
+
+			// An outro that runs to the very end: go straight to the next episode when there is one
+			if(duration > 0 && end >= duration - 3000 && player.hasNextMediaItem()) player.seekToNextMediaItem();
+			else player.seekTo(duration > 0 ? Math.min(end, duration) : end);
+
+			binding.skipSegment.setVisibility(View.GONE);
+		});
 
 		setupButton(binding.pause, () -> {
 			if(isVideoBuffering) return;
@@ -573,6 +586,67 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		didSelectedVideo = true;
 	}
 
+	private java.util.List<com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.Segment> segments = java.util.List.of();
+	@Nullable private com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.Segment currentSegment;
+
+	/** The first (best) video the connection can carry. Falls back to the best one when the speed is unknown. */
+	private int pickForNetwork(java.util.List<CatalogVideo> videos) {
+		try {
+			var manager = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+			var caps = manager.getNetworkCapabilities(manager.getActiveNetwork());
+			if(caps == null) return 0;
+
+			var kbps = caps.getLinkDownstreamBandwidthKbps();
+			if(kbps <= 0) return 0;
+
+			for(int i = 0; i < videos.size(); i++) {
+				var height = heightOf(videos.get(i).getTitle());
+				var needed = height >= 2160 ? 16000 : height >= 1440 ? 9000 : height >= 1080 ? 4500 : height >= 720 ? 2500 : height >= 480 ? 1200 : 0;
+				var isSub = videos.get(i).getTitle() != null && videos.get(i).getTitle().endsWith("Sub");
+
+				// Keep the audio of the best choice, only step down in resolution
+				if(isSub == (videos.get(0).getTitle() != null && videos.get(0).getTitle().endsWith("Sub")) && kbps >= needed) return i;
+			}
+		} catch(Exception ignored) {}
+
+		return 0;
+	}
+
+	private void loadSkipTimes() {
+		var url = episode != null ? episode.getUrl() : null;
+		var parts = url != null ? url.split(":") : new String[0];
+		if(parts.length != 3 || !"auto".equals(parts[0])) return;
+
+		new Thread(() -> {
+			try {
+				var found = com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.fetch(this, parts[1], Integer.parseInt(parts[2]));
+				if(!isDestroyed()) runOnUiThread(() -> segments = found);
+			} catch(Exception ignored) {}
+		}, "skip-times").start();
+	}
+
+	private void updateSkipButton() {
+		if(segments.isEmpty() || player == null) return;
+		var position = player.getCurrentPosition() / 1000.0;
+		com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.Segment active = null;
+
+		for(var segment : segments) {
+			if(position >= segment.start() - 0.5 && position < segment.end() - 1) {
+				active = segment;
+				break;
+			}
+		}
+
+		if(active == currentSegment) return;
+		currentSegment = active;
+
+		if(active == null) binding.skipSegment.setVisibility(View.GONE);
+		else {
+			binding.skipSegment.setText(active.label());
+			binding.skipSegment.setVisibility(View.VISIBLE);
+		}
+	}
+
 	private void loadData() {
 		onPlaybackStateChanged(Player.STATE_BUFFERING);
 		var intent = getIntent();
@@ -582,6 +656,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		if(episode != null) {
 			binding.title.setText(episode.getTitle());
+			loadSkipTimes();
 
 			source.getVideos(episode, new ExtensionProvider.ResponseCallback<>() {
 				@Override
@@ -591,9 +666,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 					runOnUiThread(() -> {
 						episode.setVideos(catalogVideos);
 
-						// The best server is already first. Nothing to choose, just play
-						autoIndex = 0;
-						playVideo(catalogVideos.get(0));
+						// The best server is already first, unless the connection is too slow for its resolution
+						autoIndex = pickForNetwork(catalogVideos);
+						playVideo(catalogVideos.get(autoIndex));
 					});
 				}
 
@@ -725,7 +800,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			return;
 		}
 
-		controller.openQualityDialog(true);
+		// Servers are never shown to the user, only resolutions
+		toast("This episode could not be played right now, please try again later", 1);
+		finish();
 	}
 
 	@Override
