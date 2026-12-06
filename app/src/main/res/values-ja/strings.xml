@@ -103,15 +103,15 @@
     <string name="about">について</string>
     <string name="devs">開発者</string>
     <string name="disclaimer">免責事項</string>
-    <string name="full_disclaimer">- Awery自体はアニメとマンガのトラッカーのみを提供し、アニメやマンガのストリーミングやダウンロードの機能は提供しません。
+    <string name="full_disclaimer">- Anikazu自体はアニメとマンガのトラッカーのみを提供し、アニメやマンガのストリーミングやダウンロードの機能は提供しません。
 \n
-\n - Aweryまたはその開発者/スタッフは、Awery内で見つかったコンテンツのいずれもホストしません。アプリ内で見つかるすべての画像とアニメ/マンガ情報は、さまざまな公共のAPI（AniList、MyAnimeList、Kitsu）から取得されます。
+\n - Anikazuまたはその開発者/スタッフは、Anikazu内で見つかったコンテンツのいずれもホストしません。アプリ内で見つかるすべての画像とアニメ/マンガ情報は、さまざまな公共のAPI（AniList、MyAnimeList、Kitsu）から取得されます。
 \n
-\n - さらに、Aweryで見つかるすべてのアニメ/マンガリンクは、さまざまな第三者プラグインから取得されており、Aweryまたはそのスタッフとは関係ありません。
+\n - さらに、Anikazuで見つかるすべてのアニメ/マンガリンクは、さまざまな第三者プラグインから取得されており、Anikazuまたはそのスタッフとは関係ありません。
 \n
-\n - Aweryまたはその所有者は、アプリ内または外で見つかるコンテンツのいかなる誤用に対しても責任を負わず、アプリ内で見つかるコンテンツの配布についても責任を負いません。
+\n - Anikazuまたはその所有者は、アプリ内または外で見つかるコンテンツのいかなる誤用に対しても責任を負わず、アプリ内で見つかるコンテンツの配布についても責任を負いません。
 \n
-\n - Aweryを使用することにより、アプリの開発者がアプリ内で見つかったコンテンツのいずれについても責任を負わないことに同意します。また、Aweryを使用して著作権で保護されたコンテンツをダウンロードまたはストリーミングすることはできないことに同意します。
+\n - Anikazuを使用することにより、アプリの開発者がアプリ内で見つかったコンテンツのいずれについても責任を負わないことに同意します。また、Anikazuを使用して著作権で保護されたコンテンツをダウンロードまたはストリーミングすることはできないことに同意します。
 \n
 \n - インターネットの侵害問題が関係している場合は、ソースのウェブサイトにお問い合わせください。開発者はいかなる法的責任も負いません。</string>
     <string name="video">ビデオ</string>
@@ -218,7 +218,7 @@
     <string name="check_app_updates">常にアプリの更新を確認</string>
     <string name="author">著者</string>
     <string name="account">アカウント</string>
-    <string name="subscriptions_info">Aweryが新しいエピソード/チャプターを定期的に確認する時間の量
+    <string name="subscriptions_info">Anikazuが新しいエピソード/チャプターを定期的に確認する時間の量
 \n（短い時間は電力消費量が増加します）</string>
     <string name="grid">グリッド</string>
     <string name="sort_by_release_date">リリース日で並べ替え</string>
@@ -267,8 +267,8 @@
     <string name="type_other">その他</string>
     <string name="type_source">ソース</string>
     <string name="type_contains">含む</string>
-    <string name="read_on_dantotsu">Aweryで読む</string>
-    <string name="watch_on_dantotsu">Aweryで見る</string>
+    <string name="read_on_dantotsu">Anikazuで読む</string>
+    <string name="watch_on_dantotsu">Anikazuで見る</string>
     <string name="continue_episode">"続き：エピソード "</string>
     <string name="continue_chapter">"続き： "</string>
     <string name="episode">エピソード</string>

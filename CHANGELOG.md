@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0-Beta
+
+### Fixed
+- **Library works again.** Saved titles were stored without the separators the Library query looks for, so nothing was ever
+  listed. Both the saving and the query are fixed, and titles saved by earlier versions show up too.
+- Anything you start watching is added to *Currently watching* automatically (and saved with its poster), so the Library fills itself.
+
+### Changed
+- The app is now called **Anikazu** and uses the new orbiting-TV mascot as its launcher icon, splash icon and TV banner.
+
 ## 1.7.1-Beta
 
 ### Improved

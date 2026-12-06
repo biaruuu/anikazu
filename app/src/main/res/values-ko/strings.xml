@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ko">
-    <string name="app_name" translatable="false">Awery</string>
+    <string name="app_name" translatable="false">Anikazu</string>
     <string name="empty_library_title">라이브러리가 비어 있습니다</string>
     <string name="empty_library_message">카탈로그를 찾아보기 시작하면 새로운 것이 여기에 나타납니다!</string>
     <string name="login">로그인</string>
@@ -104,15 +104,15 @@
     <string name="about">정보</string>
     <string name="devs">개발자</string>
     <string name="disclaimer">면책 조항</string>
-    <string name="full_disclaimer">- Awery는 애니메이션 및 만화 추적기를 제공하며 애니메이션 또는 만화 스트리밍 또는 다운로드 기능을 제공하지 않습니다.
+    <string name="full_disclaimer">- Anikazu는 애니메이션 및 만화 추적기를 제공하며 애니메이션 또는 만화 스트리밍 또는 다운로드 기능을 제공하지 않습니다.
 \n
-\n - Awery 또는 그 개발자/스태프는 Awery 안에서 찾은 콘텐츠를 호스팅하지 않습니다. 앱에서 찾은 모든 이미지 및 애니메이션/만화 정보는 다양한 공개 API (AniList, MyAnimeList, Kitsu)에서 가져옵니다.
+\n - Anikazu 또는 그 개발자/스태프는 Anikazu 안에서 찾은 콘텐츠를 호스팅하지 않습니다. 앱에서 찾은 모든 이미지 및 애니메이션/만화 정보는 다양한 공개 API (AniList, MyAnimeList, Kitsu)에서 가져옵니다.
 \n
-\n - 더 나아가, Awery에서 찾은 모든 애니메이션/만화 링크는 다양한 3rd party 플러그인에서 가져온 것이며 Awery 또는 그 스태프와는 관련이 없습니다.
+\n - 더 나아가, Anikazu에서 찾은 모든 애니메이션/만화 링크는 다양한 3rd party 플러그인에서 가져온 것이며 Anikazu 또는 그 스태프와는 관련이 없습니다.
 \n
-\n - Awery 또는 그 소유자는 앱 안 또는 밖에서 찾은 콘텐츠의 오용에 대해 책임을지지 않으며 앱 안에서 찾은 콘텐츠의 배포에 대한 책임을지지 않습니다.
+\n - Anikazu 또는 그 소유자는 앱 안 또는 밖에서 찾은 콘텐츠의 오용에 대해 책임을지지 않으며 앱 안에서 찾은 콘텐츠의 배포에 대한 책임을지지 않습니다.
 \n
-\n - Awery 사용 시 앱 개발자가 앱 안에서 찾은 콘텐츠에 대한 책임이 없다는 사실에 동의합니다. 또한 저작권이 있는 콘텐츠를 다운로드하거나 스트리밍하는 데 Awery를 사용할 수 없다는 사실에 동의합니다.
+\n - Anikazu 사용 시 앱 개발자가 앱 안에서 찾은 콘텐츠에 대한 책임이 없다는 사실에 동의합니다. 또한 저작권이 있는 콘텐츠를 다운로드하거나 스트리밍하는 데 Anikazu를 사용할 수 없다는 사실에 동의합니다.
 \n
 \n - 인터넷 침해 문제가 포함된 경우 소스 웹 사이트에 문의하십시오. 개발자는 어떠한 법적 책임도 가지지 않습니다.</string>
     <string name="video">비디오</string>
@@ -219,7 +219,7 @@
     <string name="check_app_updates">앱 업데이트 항상 확인</string>
     <string name="author">저자</string>
     <string name="account">계정</string>
-    <string name="subscriptions_info">Awery가 주기적으로 새로운 에피소드/챕터를 확인하는 시간
+    <string name="subscriptions_info">Anikazu가 주기적으로 새로운 에피소드/챕터를 확인하는 시간
 \n(시간이 적을수록 배터리 소모량이 더 많음)</string>
     <string name="grid">그리드</string>
     <string name="sort_by_release_date">릴리스 날짜별 정렬</string>
@@ -268,8 +268,8 @@
     <string name="type_other">기타</string>
     <string name="type_source">원본</string>
     <string name="type_contains">포함</string>
-    <string name="read_on_dantotsu">Awery에서 읽기</string>
-    <string name="watch_on_dantotsu">Awery에서 시청하기</string>
+    <string name="read_on_dantotsu">Anikazu에서 읽기</string>
+    <string name="watch_on_dantotsu">Anikazu에서 시청하기</string>
     <string name="continue_episode">"계속: 에피소드 "</string>
     <string name="continue_chapter">"계속: "</string>
     <string name="episode">에피소드</string>

@@ -18,6 +18,6 @@ public interface CatalogMediaProgressDao {
 	@Query("SELECT * FROM media_progress WHERE global_id = :globalId")
 	CatalogMediaProgress get(String globalId);
 
-	@Query("SELECT * FROM media_progress WHERE lists LIKE '%;;;' || :list || ';;;%'")
+	@Query("SELECT * FROM media_progress WHERE (';;;' || IFNULL(lists, '') || ';;;') LIKE '%;;;' || :list || ';;;%'")
 	List<CatalogMediaProgress> getAllFromList(String list);
 }

@@ -138,7 +138,18 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			if(progress == null) progress = new CatalogMediaProgress(media.globalId);
 
 			progress.lastWatchSource = selectedSource.getId();
-			dao.insert(progress);
+
+			// Anything you start watching shows up in the Library, otherwise it would stay empty unless a list was picked by hand
+			if(progress.getListsCount() == 0) progress.addToList("1");
+
+			try {
+				// The Library reads the title, poster and so on from this table
+				getDatabase().getMediaDao().insert(com.mrboomdev.awery.data.db.DBCatalogMedia.fromCatalogMedia(media));
+				dao.insert(progress);
+				com.mrboomdev.awery.ui.fragments.LibraryFragment.notifyDataChanged();
+			} catch(Exception e) {
+				android.util.Log.e("MediaPlayFragment", "Failed to save to the library", e);
+			}
 		}).start();
 	}
 

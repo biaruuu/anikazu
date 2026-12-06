@@ -103,15 +103,15 @@
     <string name="about">关于</string>
     <string name="devs">开发者</string>
     <string name="disclaimer">免责声明</string>
-    <string name="full_disclaimer">- Awery本身仅提供动漫和漫画追踪，不提供任何动漫或漫画的流媒体或下载功能。
+    <string name="full_disclaimer">- Anikazu本身仅提供动漫和漫画追踪，不提供任何动漫或漫画的流媒体或下载功能。
 \n
-\n - Awery或其任何开发者/工作人员不托管Awery中发现的任何内容。应用程序中发现的所有图像和动漫/漫画信息都来自各种公共API（AniList，MyAnimeList，Kitsu）。
+\n - Anikazu或其任何开发者/工作人员不托管Anikazu中发现的任何内容。应用程序中发现的所有图像和动漫/漫画信息都来自各种公共API（AniList，MyAnimeList，Kitsu）。
 \n
-\n - 此外，Awery中发现的所有动漫/漫画链接都来自各种第三方插件，与Awery或其工作人员无关。
+\n - 此外，Anikazu中发现的所有动漫/漫画链接都来自各种第三方插件，与Anikazu或其工作人员无关。
 \n
-\n - Awery或其所有者不对任何内容的错误使用承担责任，并且不对应用程序内发现的任何内容的分发负责。
+\n - Anikazu或其所有者不对任何内容的错误使用承担责任，并且不对应用程序内发现的任何内容的分发负责。
 \n
-\n - 使用Awery，您同意开发者不对应用程序中的任何内容负责。您还同意您不得使用Awery下载或流式传输任何受版权保护的内容。
+\n - 使用Anikazu，您同意开发者不对应用程序中的任何内容负责。您还同意您不得使用Anikazu下载或流式传输任何受版权保护的内容。
 \n
 \n - 如果涉及到互联网侵权问题，请联系源网站。开发者不承担任何法律责任。</string>
     <string name="video">视频</string>
@@ -218,7 +218,7 @@
     <string name="check_app_updates">始终检查应用程序更新</string>
     <string name="author">作者</string>
     <string name="account">账户</string>
-    <string name="subscriptions_info">Awery 定期检查新剧集/章节的时间
+    <string name="subscriptions_info">Anikazu 定期检查新剧集/章节的时间
 \n（更短的时间将导致更多的电池消耗）</string>
     <string name="grid">网格</string>
     <string name="sort_by_release_date">按发布日期排序</string>
@@ -267,8 +267,8 @@
     <string name="type_other">其他</string>
     <string name="type_source">来源</string>
     <string name="type_contains">包含</string>
-    <string name="read_on_dantotsu">在 Awery 中阅读</string>
-    <string name="watch_on_dantotsu">在 Awery 中观看</string>
+    <string name="read_on_dantotsu">在 Anikazu 中阅读</string>
+    <string name="watch_on_dantotsu">在 Anikazu 中观看</string>
     <string name="continue_episode">“继续：剧集”</string>
     <string name="continue_chapter">“继续：”</string>
     <string name="episode">剧集</string>

@@ -106,15 +106,15 @@
     <string name="about">Об Приложении</string>
     <string name="devs">Разработчики</string>
     <string name="disclaimer">Дисклеймер</string>
-    <string name="full_disclaimer" translatable="false">- Awery by itself only provides an anime and manga tracker and does not provide any anime or manga streaming or downloading capabilities.
+    <string name="full_disclaimer" translatable="false">- Anikazu by itself only provides an anime and manga tracker and does not provide any anime or manga streaming or downloading capabilities.
 \n
-\n - Awery or any of its developer/staff don\'t host any of the content found inside Awery. Any and all images and anime/manga information found in the app are taken from various public APIs (AniList, MyAnimeList, Kitsu).
+\n - Anikazu or any of its developer/staff don\'t host any of the content found inside Anikazu. Any and all images and anime/manga information found in the app are taken from various public APIs (AniList, MyAnimeList, Kitsu).
 \n
-\n - Furthermore, all of the anime/manga links found in Awery are taken from various 3rd party plugins and have no affiliation with Awery or its staff.
+\n - Furthermore, all of the anime/manga links found in Anikazu are taken from various 3rd party plugins and have no affiliation with Anikazu or its staff.
 \n
-\n - Awery or it\'s owners aren\'t liable for any misuse of any of the contents found inside or outside of the app and cannot be held accountable for the distribution of any of the contents found inside the app.
+\n - Anikazu or it\'s owners aren\'t liable for any misuse of any of the contents found inside or outside of the app and cannot be held accountable for the distribution of any of the contents found inside the app.
 \n
-\n - By using Awery, you comply to the fact that the developer of the app is not responsible for any of the contents found in the app. You also agree to the fact that you may not use Awery to download or stream any copyrighted content.
+\n - By using Anikazu, you comply to the fact that the developer of the app is not responsible for any of the contents found in the app. You also agree to the fact that you may not use Anikazu to download or stream any copyrighted content.
 \n
 \n - If the internet infringement issues are involved, please contact the source website. The developer does not assume any legal responsibility.</string>
     <string name="comments">Комментарии</string>
@@ -221,7 +221,7 @@
     <string name="check_app_updates">Автоматически Проверять Обновления</string>
     <string name="author">Автор</string>
     <string name="account">Аккаунт</string>
-    <string name="subscriptions_info">Amount of time for Awery to periodically check for new Episodes/Chapters
+    <string name="subscriptions_info">Amount of time for Anikazu to periodically check for new Episodes/Chapters
 \n(Less time will cause more battery consumption)</string>
     <string name="grid">Сетка</string>
     <string name="sort_by_release_date">Сортировать по Дате Релиза</string>
@@ -270,8 +270,8 @@
     <string name="type_other">Другое</string>
     <string name="type_source">Источник</string>
     <string name="type_contains">CONTAINS</string>
-    <string name="read_on_dantotsu">Читать в Awery</string>
-    <string name="watch_on_dantotsu">Смотреть в Awery</string>
+    <string name="read_on_dantotsu">Читать в Anikazu</string>
+    <string name="watch_on_dantotsu">Смотреть в Anikazu</string>
     <string name="continue_episode">"Продолжить : Эпизод "</string>
     <string name="continue_chapter">"Продолжить : "</string>
     <string name="episode">Эпизод</string>

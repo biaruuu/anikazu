@@ -46,7 +46,9 @@ public class StringUtils {
 
 	@NonNull
 	public static String listToUniqueString(@Nullable Collection<String> list) {
-		return list == null ? "" : String.join(LIST_SEPARATOR, list);
+		// Wrapped in separators, so that a single item can be found with LIKE '%;;;item;;;%'
+		if(list == null || list.isEmpty()) return "";
+		return LIST_SEPARATOR + String.join(LIST_SEPARATOR, list) + LIST_SEPARATOR;
 	}
 
 	@NonNull
