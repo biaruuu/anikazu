@@ -41,6 +41,28 @@ final class Net {
 	/**
 	 * @return The response body. Throws when the status code isn't 2xx.
 	 */
+	record Probe(int code, long millis) {}
+
+	/**
+	 * Cheap reachability check. Asks only for the first bytes and never reads the body.
+	 */
+	static Probe probe(Context context, String url, @Nullable Map<String, String> headers) throws IOException {
+		var builder = new Request.Builder().url(url)
+				.header("User-Agent", UA)
+				.header("Range", "bytes=0-1");
+
+		if(headers != null) {
+			for(var header : headers.entrySet()) builder.header(header.getKey(), header.getValue());
+		}
+
+		var client = client(context).newBuilder().callTimeout(8, TimeUnit.SECONDS).build();
+		var start = System.currentTimeMillis();
+
+		try(var response = client.newCall(builder.build()).execute()) {
+			return new Probe(response.code(), System.currentTimeMillis() - start);
+		}
+	}
+
 	@NonNull
 	static String get(Context context, String url, @Nullable Map<String, String> headers) throws IOException {
 		var result = request(context, url, headers, null);

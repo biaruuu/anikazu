@@ -33,7 +33,6 @@ import com.mrboomdev.awery.app.AweryApp;
 import com.mrboomdev.awery.databinding.MediaDetailsOverviewLayoutBinding;
 import com.mrboomdev.awery.extensions.data.CatalogMedia;
 import com.mrboomdev.awery.ui.activity.MediaActivity;
-import com.mrboomdev.awery.ui.popup.sheet.TrackingSheet;
 import com.mrboomdev.awery.ui.window.GalleryWindow;
 import com.mrboomdev.awery.util.MediaUtils;
 import com.mrboomdev.awery.util.Parser;
@@ -232,8 +231,7 @@ public class MediaInfoFragment extends Fragment {
 			setRightPadding(binding.detailsScroller, insets.right + (margin * 2));
 		});
 
-		binding.details.tracking.setOnClickListener(v -> TrackingSheet.create(
-				requireContext(), getChildFragmentManager(), media).show());
+		binding.details.tracking.setVisibility(View.GONE);
 
 		setMedia(media);
 		return binding.getRoot();

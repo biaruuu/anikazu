@@ -48,6 +48,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/tracking"
+        android:visibility="gone"
         app:layout_constraintTop_toBottomOf="@id/general_meta"
         app:layout_constraintRight_toLeftOf="@id/bookmark"
         app:layout_constraintLeft_toRightOf="@id/play"

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0-Beta
+
+### Added
+- **Automatic server.** There is no server list anymore. Every built-in source is asked at the same time, dead
+  streams are dropped, and the best one is played: highest resolution first, then speed, subbed before dubbed.
+  If a stream fails during playback, the next best one starts by itself.
+- **Subtitles are on automatically** (English first). Tracks from all servers are merged, downloaded to the device
+  so they don't depend on the site, and checked (HTML error pages are skipped). `.vtt`, `.srt` and `.ass` are supported.
+  English captions are hidden on dubs unless they are CC/SDH.
+- **Seasons tab.** The old "Relations" tab now lists every season, part and movie of the franchise (found through
+  AniList prequel/sequel links). Tap one to open it.
+- Episode lists are merged from all sources, capped by AniList's episode count for finished shows, and named using MyAnimeList titles.
+
+### Removed
+- The tracking button on the info screen.
+- The "Skip 1:00" button in the player.
+- The manual source picker on the watch screen.
+
 ## 1.1.0-Beta
 
 ### Added

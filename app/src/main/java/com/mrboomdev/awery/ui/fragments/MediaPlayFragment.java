@@ -45,6 +45,7 @@ import com.mrboomdev.awery.extensions.data.CatalogEpisode;
 import com.mrboomdev.awery.extensions.data.CatalogMedia;
 import com.mrboomdev.awery.extensions.data.CatalogMediaProgress;
 import com.mrboomdev.awery.extensions.data.CatalogSearchResults;
+import com.mrboomdev.awery.extensions.support.anivexa.AnivexaAutoProvider;
 import com.mrboomdev.awery.extensions.support.anivexa.AnivexaProvider;
 import com.mrboomdev.awery.sdk.data.CatalogFilter;
 import com.mrboomdev.awery.sdk.util.StringUtils;
@@ -266,16 +267,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		providers = stream(ExtensionsFactory.getExtensions(Extension.FLAG_WORKING))
 				.map(extension -> extension.getProviders(ExtensionProvider.FEATURE_MEDIA_WATCH))
 				.flatMap(NiceUtils::stream)
-				// Built-in Anivexa servers go first, then the other extensions
-				.sorted((a, b) -> {
-					var isAnivexaA = a instanceof AnivexaProvider;
-					var isAnivexaB = b instanceof AnivexaProvider;
-
-					if(isAnivexaA && isAnivexaB) return 0;
-					if(isAnivexaA) return -1;
-					if(isAnivexaB) return 1;
-					return a.compareTo(b);
-				}).toList();
+				// Users don't choose servers. Only the automatic built-in provider is used.
+				.filter(provider -> provider instanceof AnivexaAutoProvider)
+				.toList();
 
 		sourcesDropdownAdapter = new ArrayListAdapter<>((item, recycled, parent) -> {
 			if(recycled == null) {
@@ -336,6 +330,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 		variantsAdapter.getBinding((binding) -> {
 			binding.sourceDropdown.setAdapter(sourcesDropdownAdapter);
+			binding.sourceWrapper.setVisibility(View.GONE);
 			binding.searchDropdown.setAdapter(titlesAdapter);
 
 			binding.sourceDropdown.setOnItemClickListener((parent, _view, position, id) -> {
@@ -506,7 +501,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		});
 
 		// Anivexa sources are matched by an AniList id, so there is no need to search by a title
-		if(source instanceof AnivexaProvider) {
+		if(source instanceof AnivexaProvider || source instanceof AnivexaAutoProvider) {
 			loadEpisodesFromSource(source, media);
 			return;
 		}

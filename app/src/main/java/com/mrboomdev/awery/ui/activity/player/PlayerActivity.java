@@ -39,6 +39,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.text.CueGroup;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -96,6 +97,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	protected ArrayList<CatalogEpisode> episodes;
 	protected CatalogEpisode episode;
 	protected CatalogVideo video;
+	private int autoIndex = 0;
 	protected ExoPlayer player;
 	private final DefaultHttpDataSource.Factory httpDataSourceFactory = new DefaultHttpDataSource.Factory()
 			.setAllowCrossProtocolRedirects(true)
@@ -133,7 +135,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				.build();
 
 		player = new ExoPlayer.Builder(this)
-				.setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(httpDataSourceFactory))
+				.setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, httpDataSourceFactory)))
 				.setSeekBackIncrementMs(doubleTapSeek * 1000L + 1)
 				.setSeekForwardIncrementMs(doubleTapSeek * 1000L + 1)
 				.setAudioAttributes(audioAttributes, true)
@@ -261,17 +263,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		setupButton(binding.exit, this::finish);
 		setupButton(binding.settings, controller::openSettingsDialog);
 
-		if(bigSeek > 0) {
-			var time = StringUtils.formatTimer(bigSeek * 1000L);
-			binding.quickSkip.setText("Skip " + time);
-
-			setupButton(binding.quickSkip, () -> {
-				player.seekTo(player.getCurrentPosition() + bigSeek * 1000L);
-				controller.updateTimers();
-			});
-		} else {
-			binding.quickSkip.setVisibility(View.GONE);
-		}
+		binding.quickSkip.setVisibility(View.GONE);
 
 		setupButton(binding.pause, () -> {
 			if(isVideoBuffering) return;
@@ -339,6 +331,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			subtitleItem = new MediaItem.SubtitleConfiguration.Builder(Uri.parse(subtitles.getUrl()))
 					.setMimeType(subtitlesMime)
 					.setLanguage("en")
+					.setLabel(subtitles.getTitle())
 					.setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
 					.build();
 		}
@@ -348,7 +341,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 					.setSubtitleConfigurations(List.of(subtitleItem))
 					.build();
 
-			player.setMediaItem(item, false);
+			player.setMediaItem(item, !didSelectedVideo);
 		} else {
 			// Don't know why, but the video doesn't start if we don't reset the position
 			// And this is happening only at the first playback
@@ -417,7 +410,14 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		this.video = video;
 
-		selectSubtitles(null);
+		if(episode != null && episode.getVideos() != null) {
+			var index = episode.getVideos().indexOf(video);
+			if(index >= 0) autoIndex = index;
+		}
+
+		// Subtitles are turned on automatically, English tracks are sorted first
+		var defaultSubtitles = video.getSubtitles();
+		selectSubtitles(defaultSubtitles != null && !defaultSubtitles.isEmpty() ? defaultSubtitles.get(0) : null);
 
 		if(video.getSubtitles().isEmpty()) {
 			binding.subtitles.setAlpha(.35f);
@@ -447,7 +447,10 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 					runOnUiThread(() -> {
 						episode.setVideos(catalogVideos);
-						controller.openQualityDialog(true);
+
+						// The best server is already first. Nothing to choose, just play
+						autoIndex = 0;
+						playVideo(catalogVideos.get(0));
 					});
 				}
 
@@ -566,6 +569,18 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 			default -> "Unknown error has occurred, please try again later";
 		}, 1);
+
+		// Quietly move to the next best server before bothering the user
+		var videos = episode != null ? episode.getVideos() : null;
+
+		if(videos != null && autoIndex + 1 < videos.size()) {
+			autoIndex++;
+			toast("Switching to another server...", 0);
+			didSelectedVideo = false;
+			playVideo(videos.get(autoIndex));
+			player.prepare();
+			return;
+		}
 
 		controller.openQualityDialog(true);
 	}

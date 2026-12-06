@@ -20,18 +20,18 @@ public class AnivexaManager extends ExtensionsManager {
 			new AnimeGgSource(),
 			new AnimeHeavenSource());
 
+	static List<StreamSource> sources() {
+		return SOURCES;
+	}
+
 	private final Extension extension;
 
 	public AnivexaManager() {
 		extension = new Extension(this, EXTENSION_ID, "Built-in sources", "1.0");
 		extension.setIsLoaded(true);
 
-		// Sub first, so the automatic fallback tries every subbed source before any dubbed one
-		for(var audio : List.of("sub", "dub")) {
-			for(var source : SOURCES) {
-				if(source.supports(audio)) extension.addProvider(new AnivexaProvider(this, extension, source, audio));
-			}
-		}
+		// Users never pick a server: one provider asks every built-in site and picks the best stream
+		extension.addProvider(new AnivexaAutoProvider(this, extension));
 	}
 
 	@Override

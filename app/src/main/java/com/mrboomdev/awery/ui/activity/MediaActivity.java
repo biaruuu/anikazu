@@ -164,7 +164,7 @@ public class MediaActivity extends AppCompatActivity {
 			return switch(position) {
 				case 0 -> new MediaInfoFragment(media);
 				case 1 -> new MediaPlayFragment(media);
-				case 3 -> new MediaRelationsFragment();
+				case 3 -> new MediaRelationsFragment(media);
 
 				case 2 -> {
 					commentsFragment = new MediaCommentsFragment(media);
