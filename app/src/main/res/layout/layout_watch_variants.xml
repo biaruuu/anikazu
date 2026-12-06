@@ -1,49 +1,78 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="12dp"
     android:paddingBottom="12dp">
 
     <TextView
+        android:id="@+id/watch_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Nothing selected"
-        android:textSize="18sp"
-        android:textColor="?attr/colorOnBackground"
-        android:id="@+id/searchStatus"
-        android:padding="8dp"
-        android:layout_marginHorizontal="8dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/ripple_rect_you"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:fontFamily="@font/poppins_semi_bold"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="22sp"
+        android:maxLines="3"
+        android:ellipsize="end"
+        tools:text="Jujutsu Kaisen" />
 
-    <!--<ImageView
-        android:id="@+id/options"
-        android:layout_width="45dp"
-        android:layout_height="45dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:background="@drawable/ripple_circle_white"
-        android:src="@drawable/ic_menu"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintRight_toRightOf="parent"
-        android:layout_margin="8dp"
-        android:padding="8dp" />-->
+    <TextView
+        android:id="@+id/watch_tagline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="13sp"
+        tools:text="TV • Finished • 2020 • ★ 8.6" />
+
+    <TextView
+        android:id="@+id/watch_description"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:lineSpacingExtra="4sp"
+        android:maxLines="3"
+        android:textColor="?attr/colorOnBackground"
+        android:textSize="14sp"
+        tools:text="@tools:sample/lorem/random" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/play_first"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:enabled="false"
+        android:text="Loading episodes..."
+        app:icon="@drawable/ic_play_filled"
+        app:iconGravity="textStart"
+        app:iconSize="24dp" />
+
+    <TextView
+        android:id="@+id/searchStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:fontFamily="@font/poppins_semi_bold"
+        android:text="Episodes"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="17sp" />
 
     <com.google.android.flexbox.FlexboxLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:layout_marginHorizontal="16dp"
+        
         app:flexWrap="wrap"
-        app:layout_constraintTop_toBottomOf="@id/searchStatus">
+        >
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:id="@+id/source_wrapper"
+            android:visibility="gone"
             android:layout_width="180dp"
             android:layout_height="wrap_content"
             app:layout_flexGrow="1"
@@ -90,9 +119,10 @@
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:id="@+id/variant_wrapper"
+            android:visibility="gone"
             android:layout_width="180dp"
             android:layout_marginRight="8dp"
-            android:visibility="gone"
+
             tools:visibility="visible"
             app:layout_flexGrow="1"
             android:layout_height="wrap_content"
@@ -114,6 +144,7 @@
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:id="@+id/search_wrapper"
+            android:visibility="gone"
             android:layout_width="180dp"
             android:layout_marginRight="8dp"
             app:layout_flexGrow="1"
@@ -135,4 +166,4 @@
 
     </com.google.android.flexbox.FlexboxLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

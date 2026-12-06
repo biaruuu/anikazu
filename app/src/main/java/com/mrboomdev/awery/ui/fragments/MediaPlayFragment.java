@@ -329,6 +329,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		}, titles);
 
 		variantsAdapter.getBinding((binding) -> {
+			bindHeader(binding);
 			binding.sourceDropdown.setAdapter(sourcesDropdownAdapter);
 			binding.sourceWrapper.setVisibility(View.GONE);
 			binding.searchDropdown.setAdapter(titlesAdapter);
@@ -404,6 +405,118 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		setMedia(media);
 	}
 
+	/** Title, tagline and description come from AniList, no searching is involved. */
+	private void bindHeader(@NonNull LayoutWatchVariantsBinding binding) {
+		if(media == null) return;
+
+		binding.watchTitle.setText(media.getTitle());
+
+		var tagline = new StringBuilder();
+		if(media.status != null) tagline.append(switch(media.status) {
+			case ONGOING -> "Airing";
+			case COMPLETED -> "Finished";
+			case COMING_SOON -> "Upcoming";
+			case PAUSED -> "On hiatus";
+			case CANCELLED -> "Cancelled";
+			default -> "";
+		});
+
+		if(media.releaseDate != null) {
+			if(tagline.length() > 0) tagline.append(" • ");
+			tagline.append(media.releaseDate.get(java.util.Calendar.YEAR));
+		}
+
+		if(media.episodesCount != null && media.episodesCount > 0) {
+			if(tagline.length() > 0) tagline.append(" • ");
+			tagline.append(media.episodesCount).append(media.episodesCount == 1 ? " episode" : " episodes");
+		}
+
+		if(media.averageScore != null) {
+			if(tagline.length() > 0) tagline.append(" • ");
+			tagline.append("★ ").append(String.format(java.util.Locale.US, "%.1f", media.averageScore));
+		}
+
+		if(media.genres != null && !media.genres.isEmpty()) {
+			if(tagline.length() > 0) tagline.append(" • ");
+			tagline.append(String.join(", ", media.genres.subList(0, Math.min(3, media.genres.size()))));
+		}
+
+		binding.watchTagline.setText(tagline);
+		binding.watchTagline.setVisibility(tagline.length() == 0 ? View.GONE : View.VISIBLE);
+
+		if(media.description == null || media.description.isBlank()) {
+			binding.watchDescription.setVisibility(View.GONE);
+		} else {
+			binding.watchDescription.setText(android.text.Html.fromHtml(media.description, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim());
+			binding.watchDescription.setOnClickListener(v -> {
+				var expanded = binding.watchDescription.getMaxLines() > 3;
+				binding.watchDescription.setMaxLines(expanded ? 3 : 100);
+			});
+		}
+
+		loadSeasons(binding);
+	}
+
+	private boolean seasonsRequested;
+
+	/** A season picker, built from AniList prequel/sequel links. Picking one opens that season's watch page. */
+	private void loadSeasons(@NonNull LayoutWatchVariantsBinding binding) {
+		var anilistId = media != null ? media.getId("anilist") : null;
+		if(anilistId == null || seasonsRequested) return;
+		seasonsRequested = true;
+
+		var appContext = requireContext().getApplicationContext();
+
+		new Thread(() -> {
+			try {
+				var currentId = Integer.parseInt(anilistId);
+				var seasons = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.load(appContext, currentId);
+				if(seasons.size() <= 1) return;
+
+				var labels = new ArrayList<String>();
+				String currentLabel = null;
+				int number = 0;
+
+				for(var season : seasons) {
+					var isMovie = "MOVIE".equals(season.format());
+					if(!isMovie) number++;
+
+					var label = (isMovie ? "Movie" : "Season " + number) + " • " + season.title();
+					labels.add(label);
+					if(season.id() == currentId) currentLabel = label;
+				}
+
+				var selected = currentLabel;
+
+				runOnUiThread(() -> {
+					if(!isAdded()) return;
+
+					binding.seasonDropdown.setAdapter(new android.widget.ArrayAdapter<>(
+							requireContext(), android.R.layout.simple_list_item_1, labels));
+					binding.seasonDropdown.setText(selected, false);
+					binding.seasonWrapper.setVisibility(View.VISIBLE);
+
+					binding.seasonDropdown.setOnItemClickListener((parent, v, position, id) -> {
+						var season = seasons.get(position);
+						if(season.id() == currentId) return;
+						binding.seasonDropdown.setText(selected, false);
+
+						new Thread(() -> {
+							try {
+								var target = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.loadMedia(appContext, season.id());
+								runOnUiThread(() -> MediaUtils.launchMediaActivity(requireContext(), target, MediaUtils.ACTION_WATCH));
+							} catch(Exception e) {
+								runOnUiThread(() -> toast("Failed to open the season", 1));
+							}
+						}).start();
+					});
+				});
+			} catch(Exception e) {
+				Log.e(TAG, "Failed to load seasons", e);
+			}
+		}, "Watch-seasons").start();
+	}
+
 	private void selectProvider(@NonNull ExtensionProvider provider) {
 		variantsAdapter.getBinding((binding) ->
 				binding.sourceDropdown.setText(provider.getName(), false));
@@ -423,8 +536,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		var myId = ++loadId;
 
 		variantsAdapter.getBinding(binding -> runOnUiThread(() -> {
-			binding.searchStatus.setText("Searching episodes for \"" + media.getTitle() + "\"...");
-			binding.searchStatus.setOnClickListener(v -> MediaUtils.launchMediaActivity(requireContext(), media));
+			binding.searchStatus.setText("Episodes");
+			binding.playFirst.setEnabled(false);
+			binding.playFirst.setText("Loading episodes...");
 		}));
 
 		source.getEpisodes(0, media, new ExtensionProvider.ResponseCallback<>() {
@@ -457,8 +571,15 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 				runOnUiThread(() -> {
 					variantsAdapter.getBinding(binding -> {
-						binding.searchStatus.setText("Selected \"" + media.getTitle() + "\"");
-						binding.searchStatus.setOnClickListener(v -> MediaUtils.launchMediaActivity(requireContext(), media));
+						binding.searchStatus.setText("Episodes • " + finalEpisodes.size());
+
+						if(!finalEpisodes.isEmpty()) {
+							var list = new ArrayList<CatalogEpisode>(finalEpisodes);
+							var first = list.get(0);
+							binding.playFirst.setEnabled(true);
+							binding.playFirst.setText("Play episode " + first.getNumber());
+							binding.playFirst.setOnClickListener(v -> onEpisodeSelected(first, list));
+						}
 					});
 
 					placeholderAdapter.setEnabled(false);
@@ -541,7 +662,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 						source.searchMedia(context, filters, callback);
 
 						variantsAdapter.getBinding(binding -> runOnUiThread(() -> {
-							binding.searchStatus.setText("Searching for \"" + queryFilter.getStringValue() + "\"...");
+							binding.searchStatus.setText("Episodes");
 							binding.searchStatus.setOnClickListener(null);
 						}));
 
@@ -562,7 +683,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		source.searchMedia(context, filters, foundMediaCallback.get());
 
 		variantsAdapter.getBinding(binding -> runOnUiThread(() -> {
-			binding.searchStatus.setText("Searching for \"" + queryFilter.getStringValue() + "\"...");
+			binding.searchStatus.setText("Episodes");
 			binding.searchStatus.setOnClickListener(null);
 		}));
 	}
@@ -602,7 +723,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		if(context == null) return;
 
 		variantsAdapter.getBinding(binding -> {
-			binding.searchStatus.setText("Failed to load");
+			binding.searchStatus.setText("Failed to load episodes");
 			binding.searchStatus.setOnClickListener(null);
 		});
 

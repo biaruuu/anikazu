@@ -10,6 +10,7 @@ import android.view.View;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.annotation.StringRes;
 import androidx.media3.common.util.UnstableApi;
@@ -33,6 +34,7 @@ import com.mrboomdev.awery.util.ui.dialog.DialogUtils;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -228,10 +230,11 @@ public class PlayerActivityController {
 			return binding;
 		});
 
-		enum Action { QUALITY, ASPECT }
+		enum Action { QUALITY, BOOST, ASPECT }
 
 		var items = new LinkedHashMap<PopupItem, Action>() {{
 			put(new PopupItem(R.string.video_quality, R.drawable.ic_round_high_quality_24), Action.QUALITY);
+			put(new PopupItem().setTitle("Audio boost: " + activity.getBoostLabel()).setIcon(R.drawable.ic_round_high_quality_24), Action.BOOST);
 			put(new PopupItem(R.string.aspect_ratio, R.drawable.ic_fullscreen), Action.ASPECT);
 		}};
 
@@ -247,7 +250,8 @@ public class PlayerActivityController {
 				}
 
 				switch(action) {
-					case QUALITY -> openQualityDialog(false);
+					case QUALITY -> openResolutionDialog();
+					case BOOST -> openBoostDialog();
 					case ASPECT -> openScaleSettingsDialog();
 				}
 
@@ -317,6 +321,78 @@ public class PlayerActivityController {
 		sheet.show();
 
 		DialogUtils.fixDialog(dialog.get());
+	}
+
+	/**
+	 * A simple one-tap list. {@code onPick} receives the index of the tapped label.
+	 */
+	private void openChoiceDialog(String header, @NonNull List<String> labels, @NonNull java.util.function.IntConsumer onPick, @Nullable String footer) {
+		final var dialog = new AtomicReference<Dialog>();
+		var items = new LinkedHashMap<PopupItem, Integer>();
+
+		for(int i = 0; i < labels.size(); i++) {
+			items.put(new PopupItem().setTitle(labels.get(i)), i);
+		}
+
+		var recycler = new RecyclerView(activity);
+		recycler.setVerticalScrollBarEnabled(false);
+		recycler.setLayoutManager(new LinearLayoutManager(activity, LinearLayoutManager.VERTICAL, false));
+
+		var sheet = new BottomSheetDialog(activity);
+		dialog.set(sheet);
+
+		var headerAdapter = SingleViewAdapter.fromBindingDynamic(parent -> {
+			var binding = PopupSimpleHeaderBinding.inflate(activity.getLayoutInflater(), parent, false);
+			binding.text.setText(header);
+			return binding;
+		});
+
+		var itemsAdapter = new SimpleAdapter<>(parent -> {
+			var binding = PopupSimpleItemBinding.inflate(activity.getLayoutInflater(), parent, false);
+
+			return new PopupItemHolder(binding, item -> {
+				var index = items.get(item);
+				dialog.get().dismiss();
+				if(index != null) onPick.accept(index);
+			});
+		}, (item, holder) -> holder.bind(item), new ArrayList<>(items.keySet()), true);
+
+		var concatAdapter = new ConcatAdapter(new ConcatAdapter.Config.Builder()
+				.setStableIdMode(ConcatAdapter.Config.StableIdMode.ISOLATED_STABLE_IDS)
+				.build(), headerAdapter, itemsAdapter);
+
+		recycler.setAdapter(concatAdapter);
+		sheet.setContentView(recycler);
+		sheet.getBehavior().setPeekHeight(9999);
+		sheet.show();
+
+		DialogUtils.fixDialog(dialog.get());
+	}
+
+	/** Resolutions: "Auto" plus every height that the current stream or any other source offers. */
+	public void openResolutionDialog() {
+		var heights = activity.getAvailableHeights();
+		var labels = new ArrayList<String>();
+		var values = new ArrayList<Integer>();
+
+		labels.add("Auto (best available)");
+		values.add(0);
+
+		for(var height : heights) {
+			labels.add(height + "p" + (height >= 2160 ? " (4K)" : height >= 1440 ? " (2K)" : height >= 1080 ? " (Full HD)" : height >= 720 ? " (HD)" : ""));
+			values.add(height);
+		}
+
+		openChoiceDialog("Video quality", labels, index -> activity.selectResolution(values.get(index)),
+				null);
+	}
+
+	public void openBoostDialog() {
+		var labels = List.of("Off", "+10 dB", "+20 dB");
+		var values = List.of(0, 10, 20);
+
+		openChoiceDialog("Audio boost", labels, index -> activity.setBoost(values.get(index)),
+				"Makes quiet dialogue louder. Loud scenes may distort at +20 dB.");
 	}
 
 	public void openQualityDialog(boolean isRequired) {

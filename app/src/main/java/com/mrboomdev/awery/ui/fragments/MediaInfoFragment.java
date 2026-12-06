@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.text.Html;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -153,23 +154,63 @@ public class MediaInfoFragment extends Fragment {
 			binding.details.descriptionTitle.setVisibility(View.GONE);
 		}
 
-		if(media.tags == null || media.tags.isEmpty()) {
+		binding.details.tags.removeAllViews();
+		var hasGenres = media.genres != null && !media.genres.isEmpty();
+		var hasTags = media.tags != null && !media.tags.isEmpty();
+
+		if(!hasGenres && !hasTags) {
 			binding.details.tagsTitle.setVisibility(View.GONE);
 			binding.details.tags.setVisibility(View.GONE);
 		} else {
-			for(var tag : media.tags) {
+			binding.details.tagsTitle.setText("Genres & tags");
+
+			// Genres first and filled, so they stand out from the smaller tags
+			if(hasGenres) for(var genre : media.genres) {
+				var chip = new Chip(requireContext());
+				chip.setText(genre);
+				chip.setChipBackgroundColor(android.content.res.ColorStateList.valueOf(
+						AweryApp.resolveAttrColor(requireContext(), com.google.android.material.R.attr.colorSecondaryContainer)));
+				binding.details.tags.addView(chip);
+			}
+
+			if(hasTags) for(var tag : media.tags) {
 				var chip = new Chip(requireContext());
 				chip.setText(tag.getName());
+				chip.setChipBackgroundColor(android.content.res.ColorStateList.valueOf(Color.TRANSPARENT));
+				chip.setChipStrokeWidth(dpPx(1));
 				binding.details.tags.addView(chip);
 			}
 		}
+
+		binding.details.play.setText("Watch now");
 	}
 
 	@NonNull
 	private String generateGeneralMetaString(@NonNull CatalogMedia media) {
 		var builder = new StringBuilder();
 
+		if(media.averageScore != null) {
+			builder.append("★ ").append(String.format(java.util.Locale.US, "%.1f", media.averageScore));
+		}
+
+		if(media.status != null) {
+			var status = switch(media.status) {
+				case ONGOING -> "Airing";
+				case COMPLETED -> "Finished";
+				case COMING_SOON -> "Upcoming";
+				case PAUSED -> "On hiatus";
+				case CANCELLED -> "Cancelled";
+				default -> "";
+			};
+
+			if(!status.isEmpty()) {
+				if(builder.length() > 0) builder.append(" • ");
+				builder.append(status);
+			}
+		}
+
 		if(media.episodesCount != null) {
+			if(builder.length() > 0) builder.append(" • ");
 			builder.append(media.episodesCount).append(" ");
 
 			if(media.episodesCount == 1) builder.append(getString(R.string.episode));

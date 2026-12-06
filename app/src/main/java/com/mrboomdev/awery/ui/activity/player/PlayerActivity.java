@@ -36,6 +36,8 @@ import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.TrackSelectionOverride;
+import android.media.audiofx.LoudnessEnhancer;
 import androidx.media3.common.Player;
 import androidx.media3.common.text.CueGroup;
 import androidx.media3.common.util.UnstableApi;
@@ -97,7 +99,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	protected ArrayList<CatalogEpisode> episodes;
 	protected CatalogEpisode episode;
 	protected CatalogVideo video;
-	private int autoIndex = 0;
+	private int autoIndex = 0, boostDb = 0;
+	private LoudnessEnhancer enhancer;
 	protected ExoPlayer player;
 	private final DefaultHttpDataSource.Factory httpDataSourceFactory = new DefaultHttpDataSource.Factory()
 			.setAllowCrossProtocolRedirects(true)
@@ -143,6 +146,12 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		player.setVideoSurfaceView(binding.surfaceView);
 		player.addListener(this);
+
+		try {
+			boostDb = getSharedPreferences("player", MODE_PRIVATE).getInt("audio_boost_db", 0);
+		} catch(Exception ignored) {}
+
+		applyBoost();
 
 		binding.doubleTapBackward.setOnTouchListener((view, event) -> gestures.onTouchEventLeft(event));
 		binding.doubleTapForward.setOnTouchListener((view, event) -> gestures.onTouchEventRight(event));
@@ -305,6 +314,121 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	public void onIsPlayingChanged(boolean isPlaying) {
 		var res = isPlaying ? R.drawable.anim_play_to_pause : R.drawable.anim_pause_to_play;
 		Glide.with(this).load(res).into(binding.pause);
+	}
+
+	// ---- Audio boost (Android's LoudnessEnhancer on the player's audio session) ----
+
+	@Override
+	public void onAudioSessionIdChanged(int audioSessionId) {
+		applyBoost();
+	}
+
+	public String getBoostLabel() {
+		return boostDb == 0 ? "Off" : "+" + boostDb + " dB";
+	}
+
+	public void setBoost(int db) {
+		boostDb = db;
+
+		try {
+			getSharedPreferences("player", MODE_PRIVATE).edit().putInt("audio_boost_db", db).apply();
+		} catch(Exception ignored) {}
+
+		applyBoost();
+	}
+
+	private void applyBoost() {
+		if(enhancer != null) {
+			try {
+				enhancer.release();
+			} catch(Exception ignored) {}
+
+			enhancer = null;
+		}
+
+		if(player == null || boostDb <= 0) return;
+		var session = player.getAudioSessionId();
+		if(session == C.AUDIO_SESSION_ID_UNSET) return;
+
+		try {
+			enhancer = new LoudnessEnhancer(session);
+			enhancer.setTargetGain(boostDb * 100); // millibels
+			enhancer.setEnabled(true);
+		} catch(Exception e) {
+			Log.e(TAG, "Failed to enable the audio boost", e);
+			enhancer = null;
+		}
+	}
+
+	// ---- Resolution ----
+
+	private static int heightOf(@Nullable String title) {
+		if(title == null) return 0;
+		var matcher = java.util.regex.Pattern.compile("(\\d{3,4})p").matcher(title);
+		return matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
+	}
+
+	/** Heights (best first) offered by the current stream's own renditions and by the other servers. */
+	@NonNull
+	public List<Integer> getAvailableHeights() {
+		var heights = new java.util.TreeSet<Integer>(java.util.Comparator.reverseOrder());
+
+		for(var group : player.getCurrentTracks().getGroups()) {
+			if(group.getType() != C.TRACK_TYPE_VIDEO) continue;
+
+			for(int i = 0; i < group.length; i++) {
+				if(group.isTrackSupported(i) && group.getTrackFormat(i).height > 0) heights.add(group.getTrackFormat(i).height);
+			}
+		}
+
+		var videos = episode != null ? episode.getVideos() : null;
+
+		if(videos != null) {
+			for(var other : videos) {
+				var height = heightOf(other.getTitle());
+				if(height > 0) heights.add(height);
+			}
+		}
+
+		return new ArrayList<>(heights);
+	}
+
+	public void selectResolution(int height) {
+		var params = player.getTrackSelectionParameters().buildUpon()
+				.clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+				.setMaxVideoSize(Integer.MAX_VALUE, Integer.MAX_VALUE);
+
+		if(height == 0) {
+			player.setTrackSelectionParameters(params.build());
+			return;
+		}
+
+		// The stream itself has this rendition (HLS), just switch to it
+		for(var group : player.getCurrentTracks().getGroups()) {
+			if(group.getType() != C.TRACK_TYPE_VIDEO) continue;
+
+			for(int i = 0; i < group.length; i++) {
+				if(group.isTrackSupported(i) && group.getTrackFormat(i).height == height) {
+					params.setOverrideForType(new TrackSelectionOverride(group.getMediaTrackGroup(), i));
+					player.setTrackSelectionParameters(params.build());
+					return;
+				}
+			}
+		}
+
+		player.setTrackSelectionParameters(params.build());
+
+		// Otherwise another server has it. The list is ranked, so the first match is the best one
+		var videos = episode != null ? episode.getVideos() : null;
+		if(videos == null) return;
+
+		for(var other : videos) {
+			if(heightOf(other.getTitle()) == height) {
+				if(other == video) return;
+				playVideo(other);
+				return;
+			}
+		}
 	}
 
 	public static void selectSource(ExtensionProvider source) {
@@ -614,6 +738,14 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	@Override
 	protected void onDestroy() {
 		super.onDestroy();
+
+		if(enhancer != null) {
+			try {
+				enhancer.release();
+			} catch(Exception ignored) {}
+
+			enhancer = null;
+		}
 
 		player.stop();
 		player.release();

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0-Beta
+
+### Changed
+- **Watch page revamp.** No more searching or source dropdowns. The page uses the AniList id: it shows the title,
+  a tagline (status, year, episodes, score, genres), the description, a **Play episode 1** button, a season picker
+  and the episode list, all loaded automatically.
+- **Info page revamp.** Score, status and format in the header, genres as highlighted chips above the tags, a bigger title and a "Watch now" button.
+
+### Added
+- **Video quality picker** in the player: Auto, 1080p, 720p, 480p... Renditions inside the stream are switched
+  directly, other resolutions switch to the best server that has them.
+- **Audio boost** (Off, +10 dB, +20 dB) in the player settings, remembered between videos. Like in KiroApp.
+
 ## 1.2.0-Beta
 
 ### Added
