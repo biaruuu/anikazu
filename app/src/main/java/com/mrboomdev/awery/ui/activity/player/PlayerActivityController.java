@@ -234,7 +234,7 @@ public class PlayerActivityController {
 
 		var items = new LinkedHashMap<PopupItem, Action>() {{
 			put(new PopupItem(R.string.video_quality, R.drawable.ic_round_high_quality_24), Action.QUALITY);
-			put(new PopupItem().setTitle("Audio boost: " + activity.getBoostLabel()).setIcon(R.drawable.ic_round_high_quality_24), Action.BOOST);
+			put(new PopupItem().setTitle("Audio boost: " + activity.getBoostLabel()).setIcon(R.drawable.ic_audio_boost), Action.BOOST);
 			put(new PopupItem(R.string.aspect_ratio, R.drawable.ic_fullscreen), Action.ASPECT);
 		}};
 

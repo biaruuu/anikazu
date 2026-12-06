@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0-Beta
+
+### Changed
+- **One page for info and watch,** laid out like KiroApp: a full-bleed hero with the **trailer playing on top**
+  (the poster shows until it starts, tap the speaker to unmute), rating / format / status, the title and genres,
+  a big **Play** button, Bookmark / Comments / Share actions, the synopsis with More, the season picker, and the
+  episode list with an Oldest / Newest sort. The bottom tabs are gone.
+- Episode rows have bigger thumbnails and bolder titles.
+- The audio boost has its own icon (equalizer bars) instead of the HD quality icon.
+
 ## 1.3.0-Beta
 
 ### Changed

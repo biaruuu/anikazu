@@ -1,169 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp">
+    android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/watch_title"
+    <!-- Hero: trailer (or the poster until it plays), then the chips, the title and the genres -->
+    <FrameLayout
+        android:id="@+id/hero"
+        android:layout_width="match_parent"
+        android:layout_height="460dp"
+        android:background="#000">
+
+        <ImageView
+            android:id="@+id/hero_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:importantForAccessibility="no"
+            tools:src="@tools:sample/backgrounds/scenic" />
+
+        <FrameLayout
+            android:id="@+id/trailer_holder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <View
+            android:id="@+id/hero_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ImageButton
+            android:id="@+id/hero_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/ripple_circle_white"
+            android:contentDescription="Back"
+            android:src="@drawable/ic_round_arrow_back_ios_new_24"
+            android:padding="11dp"
+            app:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/hero_mute"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="end"
+            android:layout_marginEnd="12dp"
+            android:layout_marginTop="12dp"
+            android:alpha=".6"
+            android:background="@drawable/ripple_circle_white"
+            android:contentDescription="Trailer sound"
+            android:src="@drawable/ic_round_volume_up_24"
+            android:padding="10dp"
+            android:visibility="gone"
+            app:tint="#FFFFFF" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/hero_rating"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="14dp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    tools:text="★ 8.6" />
+
+                <TextView
+                    android:id="@+id/hero_format"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="14dp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    tools:text="TV · 2026" />
+
+                <TextView
+                    android:id="@+id/hero_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    tools:text="Airing" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/watch_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/poppins_semi_bold"
+                android:maxLines="3"
+                android:textColor="#FFFFFF"
+                android:textSize="28sp"
+                tools:text="Black Clover Season 2" />
+
+            <TextView
+                android:id="@+id/watch_tagline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="#CCFFFFFF"
+                android:textSize="14sp"
+                tools:text="Action · Fantasy" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/play_first"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:enabled="false"
+        android:text="Loading episodes..."
+        android:textSize="16sp"
+        app:backgroundTint="?attr/colorOnSurface"
+        android:textColor="?attr/colorSurface"
+        app:cornerRadius="28dp"
+        app:icon="@drawable/ic_play_filled"
+        app:iconGravity="textStart"
+        app:iconSize="24dp"
+        app:iconTint="?attr/colorSurface" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/poppins_semi_bold"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="22sp"
-        android:maxLines="3"
-        android:ellipsize="end"
-        tools:text="Jujutsu Kaisen" />
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/watch_tagline"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="13sp"
-        tools:text="TV • Finished • 2020 • ★ 8.6" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/action_bookmark"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="72dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="0dp"
+            android:text="Bookmark"
+            android:textSize="12sp"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_bookmark_outlined"
+            app:iconGravity="top"
+            app:iconPadding="2dp"
+            app:iconSize="24dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/action_comments"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="72dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="0dp"
+            android:text="Comments"
+            android:textSize="12sp"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_forum_outlined"
+            app:iconGravity="top"
+            app:iconPadding="2dp"
+            app:iconSize="24dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/action_share"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="72dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="0dp"
+            android:text="Share"
+            android:textSize="12sp"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_share_outlined"
+            app:iconGravity="top"
+            app:iconPadding="2dp"
+            app:iconSize="24dp" />
+
+    </LinearLayout>
 
     <TextView
         android:id="@+id/watch_description"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="16dp"
         android:ellipsize="end"
         android:lineSpacingExtra="4sp"
         android:maxLines="3"
         android:textColor="?attr/colorOnBackground"
-        android:textSize="14sp"
+        android:textSize="15sp"
         tools:text="@tools:sample/lorem/random" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/play_first"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:enabled="false"
-        android:text="Loading episodes..."
-        app:icon="@drawable/ic_play_filled"
-        app:iconGravity="textStart"
-        app:iconSize="24dp" />
-
     <TextView
-        android:id="@+id/searchStatus"
-        android:layout_width="match_parent"
+        android:id="@+id/description_more"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:fontFamily="@font/poppins_semi_bold"
-        android:text="Episodes"
+        android:layout_gravity="end"
+        android:layout_marginHorizontal="16dp"
+        android:padding="4dp"
+        android:text="More"
         android:textColor="?attr/colorOnSurface"
-        android:textSize="17sp" />
+        android:textStyle="bold" />
 
     <com.google.android.flexbox.FlexboxLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp"
-        
-        app:flexWrap="wrap"
-        >
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-            android:id="@+id/source_wrapper"
-            android:visibility="gone"
-            android:layout_width="180dp"
-            android:layout_height="wrap_content"
-            app:layout_flexGrow="1"
-            android:layout_marginRight="8dp"
-            android:hint="@string/source">
-
-            <AutoCompleteTextView
-                android:hint="@string/source"
-                android:padding="14dp"
-                android:id="@+id/source_dropdown"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lines="1"
-                android:ellipsize="end"
-                android:textSize="14sp"
-                android:inputType="none" />
-
-        </com.google.android.material.textfield.TextInputLayout>
+        app:flexWrap="wrap">
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:id="@+id/season_wrapper"
-            android:layout_width="180dp"
-            app:layout_flexGrow="1"
-            android:layout_marginRight="8dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginRight="8dp"
             android:visibility="gone"
             tools:visibility="visible"
             android:hint="@string/season">
 
             <AutoCompleteTextView
-                android:hint="@string/season"
-                android:padding="14dp"
                 android:id="@+id/season_dropdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:hint="@string/season"
+                android:inputType="none"
+                android:lines="1"
+                android:minWidth="220dp"
+                android:padding="14dp"
+                android:textSize="14sp" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Kept for the old code paths. Users never pick a server or search by hand anymore -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:id="@+id/source_wrapper"
+            android:layout_width="180dp"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:hint="@string/source">
+
+            <AutoCompleteTextView
+                android:id="@+id/source_dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none"
-                android:lines="1"
-                android:ellipsize="end"
-                android:textSize="14sp" />
+                android:lines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:id="@+id/variant_wrapper"
-            android:visibility="gone"
             android:layout_width="180dp"
-            android:layout_marginRight="8dp"
-
-            tools:visibility="visible"
-            app:layout_flexGrow="1"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:hint="@string/variant">
 
             <AutoCompleteTextView
-                android:hint="@string/variant"
-                android:padding="14dp"
                 android:id="@+id/variant_dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none"
-                android:lines="1"
-                android:ellipsize="end"
-                android:textSize="14sp" />
+                android:lines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:id="@+id/search_wrapper"
-            android:visibility="gone"
             android:layout_width="180dp"
-            android:layout_marginRight="8dp"
-            app:layout_flexGrow="1"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:hint="@string/search">
 
             <AutoCompleteTextView
-                android:hint="@string/search"
-                android:padding="14dp"
                 android:id="@+id/search_dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none"
-                android:lines="1"
-                android:ellipsize="end"
-                android:textSize="14sp" />
+                android:lines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
     </com.google.android.flexbox.FlexboxLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/searchStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/poppins_semi_bold"
+            android:text="Episodes"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="20sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/episodes_sort"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Oldest"
+            app:icon="@drawable/ic_round_sort_24"
+            app:iconGravity="end" />
+
+    </LinearLayout>
 
 </LinearLayout>

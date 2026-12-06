@@ -110,6 +110,8 @@ public class MediaActivity extends AppCompatActivity {
 		binding.pager.setAdapter(new PagerAdapter(getSupportFragmentManager(), getLifecycle()));
 
 		var navigation = (NavigationBarView) binding.navigation;
+		// Info and watch are one page now, the tabs aren't needed
+		binding.navigation.setVisibility(View.GONE);
 
 		navigation.setOnItemSelectedListener(item -> {
 			binding.pager.setCurrentItem(switch(item.getItemId()) {
@@ -124,15 +126,27 @@ public class MediaActivity extends AppCompatActivity {
 
 		launchAction(Objects.requireNonNull(getIntent().getStringExtra("action")));
 		setContentView(binding.getRoot());
+
+		// Comments are the only other page. Back returns to the main page first
+		getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+			@Override
+			public void handleOnBackPressed() {
+				if(binding.pager.getCurrentItem() != 1) {
+					navigation.setSelectedItemId(R.id.watch);
+					return;
+				}
+
+				setEnabled(false);
+				getOnBackPressedDispatcher().onBackPressed();
+			}
+		});
 	}
 
 	public void launchAction(@NonNull String action, Object payload) {
 		var navigation = (NavigationBarView) binding.navigation;
 
 		navigation.setSelectedItemId(switch(action) {
-			case MediaUtils.ACTION_INFO -> R.id.info;
-			case MediaUtils.ACTION_WATCH -> R.id.watch;
-			case MediaUtils.ACTION_RELATIONS -> R.id.relations;
+			case MediaUtils.ACTION_INFO, MediaUtils.ACTION_WATCH, MediaUtils.ACTION_RELATIONS -> R.id.watch;
 
 			case MediaUtils.ACTION_COMMENTS -> {
 				if(commentsFragment != null) {

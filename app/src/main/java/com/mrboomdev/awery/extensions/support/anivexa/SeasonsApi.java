@@ -169,6 +169,24 @@ public final class SeasonsApi {
 		return media;
 	}
 
+	/**
+	 * @return A YouTube video id of the trailer, or null when there is none
+	 */
+	@Nullable
+	public static String loadTrailer(Context context, int id) {
+		try {
+			var data = post(context, "query { m: Media(id: " + id + ", type: ANIME) { trailer { id site } } }");
+			var media = data != null ? data.optJSONObject("m") : null;
+			var trailer = media != null ? media.optJSONObject("trailer") : null;
+
+			if(trailer == null || !"youtube".equalsIgnoreCase(trailer.optString("site"))) return null;
+			var videoId = trailer.optString("id");
+			return videoId.matches("[A-Za-z0-9_-]{6,20}") ? videoId : null;
+		} catch(Exception e) {
+			return null;
+		}
+	}
+
 	private static Season toSeason(@NonNull JSONObject media, String format) {
 		var title = media.optJSONObject("title");
 		var name = title != null && !title.isNull("english") ? title.optString("english") : "";

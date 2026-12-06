@@ -12,6 +12,7 @@ import static com.mrboomdev.awery.util.ui.ViewUtil.setRightPadding;
 import static com.mrboomdev.awery.util.ui.ViewUtil.setTopPadding;
 
 import android.content.Intent;
+import com.bumptech.glide.Glide;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -218,6 +219,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 	@Override
 	public void onResume() {
 		super.onResume();
+		if(trailerView != null) trailerView.resumePlayback();
 		if(alwaysTrue()) return;
 
 		if(changeSettings) {
@@ -411,50 +413,161 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 		binding.watchTitle.setText(media.getTitle());
 
-		var tagline = new StringBuilder();
-		if(media.status != null) tagline.append(switch(media.status) {
+		// ---- Hero: poster first, the trailer fades in over it when it starts ----
+		var metrics = getResources().getDisplayMetrics();
+		binding.hero.getLayoutParams().height = isLandscape()
+				? (int) (metrics.heightPixels * .75f) : (int) Math.min(metrics.heightPixels * .56f, dpPx(520));
+
+		Glide.with(binding.heroImage).load(media.getBestPoster()).into(binding.heroImage);
+
+		var scrimColor = com.mrboomdev.awery.app.AweryApp.resolveAttrColor(requireContext(),
+				com.google.android.material.R.attr.colorSurface);
+
+		binding.heroScrim.setBackground(new android.graphics.drawable.GradientDrawable(
+				android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+				new int[]{ 0x66000000, 0x00000000, 0x00000000, (scrimColor & 0x00FFFFFF) | 0xE6000000, scrimColor }));
+
+		ViewUtil.setTopMargin(binding.heroBack, topInset + dpPx(12));
+		ViewUtil.setTopMargin(binding.heroMute, topInset + dpPx(12));
+		binding.heroBack.setOnClickListener(v -> requireActivity().finish());
+
+		if(media.averageScore != null) {
+			binding.heroRating.setText("★ " + String.format(java.util.Locale.US, "%.1f", media.averageScore));
+		} else {
+			binding.heroRating.setVisibility(View.GONE);
+		}
+
+		var format = new StringBuilder(media.type == CatalogMedia.MediaType.MOVIE ? "Movie" : "TV");
+		if(media.releaseDate != null) format.append(" · ").append(media.releaseDate.get(java.util.Calendar.YEAR));
+		binding.heroFormat.setText(format);
+
+		var status = media.status == null ? "" : switch(media.status) {
 			case ONGOING -> "Airing";
 			case COMPLETED -> "Finished";
 			case COMING_SOON -> "Upcoming";
 			case PAUSED -> "On hiatus";
 			case CANCELLED -> "Cancelled";
 			default -> "";
+		};
+
+		binding.heroStatus.setText(status);
+		binding.heroStatus.setVisibility(status.isEmpty() ? View.GONE : View.VISIBLE);
+
+		var genres = media.genres != null && !media.genres.isEmpty()
+				? String.join(" · ", media.genres.subList(0, Math.min(3, media.genres.size()))) : "";
+
+		binding.watchTagline.setText(genres);
+		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
+
+		startTrailer(binding);
+
+		// ---- Actions ----
+		binding.actionBookmark.setOnClickListener(v -> MediaUtils.openMediaBookmarkMenu(requireContext(), media));
+		binding.actionShare.setOnClickListener(v -> MediaUtils.shareMedia(requireContext(), media));
+
+		binding.actionComments.setOnClickListener(v -> {
+			if(requireActivity() instanceof com.mrboomdev.awery.ui.activity.MediaActivity activity) {
+				activity.launchAction(MediaUtils.ACTION_COMMENTS);
+			}
 		});
 
-		if(media.releaseDate != null) {
-			if(tagline.length() > 0) tagline.append(" • ");
-			tagline.append(media.releaseDate.get(java.util.Calendar.YEAR));
-		}
+		binding.episodesSort.setOnClickListener(v -> {
+			episodesAscending = !episodesAscending;
+			binding.episodesSort.setText(episodesAscending ? "Oldest" : "Newest");
 
-		if(media.episodesCount != null && media.episodesCount > 0) {
-			if(tagline.length() > 0) tagline.append(" • ");
-			tagline.append(media.episodesCount).append(media.episodesCount == 1 ? " episode" : " episodes");
-		}
+			if(shownEpisodes != null) {
+				var sorted = new ArrayList<CatalogEpisode>(shownEpisodes);
+				if(!episodesAscending) Collections.reverse(sorted);
+				episodesAdapter.setItems(media, sorted);
+			}
+		});
 
-		if(media.averageScore != null) {
-			if(tagline.length() > 0) tagline.append(" • ");
-			tagline.append("★ ").append(String.format(java.util.Locale.US, "%.1f", media.averageScore));
-		}
-
-		if(media.genres != null && !media.genres.isEmpty()) {
-			if(tagline.length() > 0) tagline.append(" • ");
-			tagline.append(String.join(", ", media.genres.subList(0, Math.min(3, media.genres.size()))));
-		}
-
-		binding.watchTagline.setText(tagline);
-		binding.watchTagline.setVisibility(tagline.length() == 0 ? View.GONE : View.VISIBLE);
-
+		// ---- Synopsis ----
 		if(media.description == null || media.description.isBlank()) {
 			binding.watchDescription.setVisibility(View.GONE);
+			binding.descriptionMore.setVisibility(View.GONE);
 		} else {
 			binding.watchDescription.setText(android.text.Html.fromHtml(media.description, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim());
-			binding.watchDescription.setOnClickListener(v -> {
+
+			View.OnClickListener toggle = v -> {
 				var expanded = binding.watchDescription.getMaxLines() > 3;
 				binding.watchDescription.setMaxLines(expanded ? 3 : 100);
-			});
+				binding.descriptionMore.setText(expanded ? "More" : "Less");
+			};
+
+			binding.watchDescription.setOnClickListener(toggle);
+			binding.descriptionMore.setOnClickListener(toggle);
 		}
 
 		loadSeasons(binding);
+	}
+
+	private int topInset;
+	private boolean episodesAscending = true;
+	private List<? extends CatalogEpisode> shownEpisodes;
+	private com.mrboomdev.awery.ui.widgets.TrailerView trailerView;
+	private boolean trailerMuted = true, trailerRequested;
+
+	/** Plays the trailer behind the hero. The poster stays visible until the video really starts. */
+	private void startTrailer(@NonNull LayoutWatchVariantsBinding binding) {
+		var anilistId = media != null ? media.getId("anilist") : null;
+		if(anilistId == null || trailerRequested) return;
+		trailerRequested = true;
+
+		var appContext = requireContext().getApplicationContext();
+
+		new Thread(() -> {
+			var videoId = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.loadTrailer(appContext, Integer.parseInt(anilistId));
+			if(videoId == null) return;
+
+			runOnUiThread(() -> {
+				if(!isAdded()) return;
+
+				var view = new com.mrboomdev.awery.ui.widgets.TrailerView(requireContext());
+				view.setAlpha(0f);
+				binding.trailerHolder.addView(view, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+				trailerView = view;
+
+				view.play(videoId, trailerMuted, new com.mrboomdev.awery.ui.widgets.TrailerView.Listener() {
+					@Override
+					public void onPlaying() {
+						view.animate().alpha(1f).setDuration(500).start();
+						binding.heroMute.setVisibility(View.VISIBLE);
+					}
+
+					@Override
+					public void onFailed() {
+						binding.trailerHolder.removeView(view);
+						view.release();
+						if(trailerView == view) trailerView = null;
+					}
+				});
+
+				binding.heroMute.setOnClickListener(v -> {
+					trailerMuted = !trailerMuted;
+					view.setMuted(trailerMuted);
+					binding.heroMute.setAlpha(trailerMuted ? .6f : 1f);
+				});
+			});
+		}, "Watch-trailer").start();
+	}
+
+	@Override
+	public void onPause() {
+		super.onPause();
+		if(trailerView != null) trailerView.pausePlayback();
+	}
+
+	@Override
+	public void onDestroyView() {
+		super.onDestroyView();
+
+		if(trailerView != null) {
+			trailerView.release();
+			trailerView = null;
+		}
+
+		trailerRequested = false;
 	}
 
 	private boolean seasonsRequested;
@@ -571,19 +684,23 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 				runOnUiThread(() -> {
 					variantsAdapter.getBinding(binding -> {
-						binding.searchStatus.setText("Episodes • " + finalEpisodes.size());
+						binding.searchStatus.setText("Episodes  " + finalEpisodes.size());
 
 						if(!finalEpisodes.isEmpty()) {
 							var list = new ArrayList<CatalogEpisode>(finalEpisodes);
+							shownEpisodes = list;
 							var first = list.get(0);
 							binding.playFirst.setEnabled(true);
-							binding.playFirst.setText("Play episode " + first.getNumber());
+							binding.playFirst.setText(first.getNumber() <= 1 ? "Play" : "Play episode " + first.getNumber());
 							binding.playFirst.setOnClickListener(v -> onEpisodeSelected(first, list));
 						}
 					});
 
 					placeholderAdapter.setEnabled(false);
-					episodesAdapter.setItems(media, finalEpisodes);
+
+					var ordered = new ArrayList<CatalogEpisode>(finalEpisodes);
+					if(!episodesAscending) Collections.reverse(ordered);
+					episodesAdapter.setItems(media, ordered);
 				});
 			}
 
@@ -768,7 +885,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		setBottomPadding(recycler, dpPx(12));
 
 		ViewUtil.setOnApplyUiInsetsListener(recycler, insets -> {
-			setTopPadding(recycler, insets.top);
+			topInset = insets.top;
+			variantsAdapter.getBinding(b -> ViewUtil.setTopMargin(b.heroBack, insets.top + dpPx(12)));
+			variantsAdapter.getBinding(b -> ViewUtil.setTopMargin(b.heroMute, insets.top + dpPx(12)));
 			setRightPadding(recycler, insets.right);
 		}, container);
 
