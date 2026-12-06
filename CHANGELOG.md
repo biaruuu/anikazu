@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.1-Beta
+
+### Fixed
+- **Mascot icon has no background any more.** The TV is a solid, clean cut-out (its face was see-through before), and the header logo uses it directly instead of the launcher icon that was drawn on a dark square.
+
+### Changed
+- Slimmer, wider hero buttons. The main button now says **Watch episode 1** (or *Continue watching E#*).
+- Back to the 8 fixed-size page dashes under the buttons.
+
 ## 1.10.0-Beta
 
 ### Fixed

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="hero_button_height">62dp</dimen>
+    <dimen name="hero_button_height">54dp</dimen>
     <dimen name="hero_desc_size">17sp</dimen>
     <dimen name="hero_meta_size">15sp</dimen>
     <dimen name="hero_title_max">44sp</dimen>

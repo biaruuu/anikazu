@@ -50,15 +50,14 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		if(dashes == null) return;
 		var context = dashes.getContext();
 		var density = context.getResources().getDisplayMetrics().density;
-		var count = Math.min(items.size(), 9);
+		var count = Math.min(items.size(), 8);
 
 		if(dashes.getChildCount() != count) {
 			dashes.removeAllViews();
 
 			for(int i = 0; i < count; i++) {
 				var dash = new View(context);
-				// Equal bars that share the row, so nine of them fit any screen width
-				var params = new android.widget.LinearLayout.LayoutParams(0, (int) (4 * density), 1f);
+				var params = new android.widget.LinearLayout.LayoutParams((int) (28 * density), (int) (4 * density));
 				params.setMarginEnd((int) (6 * density));
 				dashes.addView(dash, params);
 			}
@@ -80,7 +79,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 	public void setItems(Collection<? extends CatalogMedia> items) {
 		this.items.clear();
 		var nine = new ArrayList<CatalogMedia>(items);
-		this.items.addAll(nine.size() > 9 ? nine.subList(0, 9) : nine);
+		this.items.addAll(nine.size() > 8 ? nine.subList(0, 8) : nine);
 		adapter.notifyDataSetChanged();
 		updateDashes();
 	}
@@ -299,7 +298,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			}, "hero-logo").start();
 
 			// "Continue watching E5" when something was started, otherwise "Play"
-			binding.watch.setText("Play");
+			binding.watch.setText("Watch episode 1");
 
 			new Thread(() -> {
 				var progress = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao().get(item.globalId);
