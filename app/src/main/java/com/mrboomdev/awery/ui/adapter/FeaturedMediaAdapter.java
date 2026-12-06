@@ -276,7 +276,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			binding.title.setVisibility(View.VISIBLE);
 
 			new Thread(() -> {
-				var url = com.mrboomdev.awery.extensions.support.anivexa.TitleLogo.find(binding.getRoot().getContext(), item.getTitle());
+				var url = com.mrboomdev.awery.extensions.support.anivexa.TitleLogo.find(binding.getRoot().getContext(), item.titles);
 				if(url == null) return;
 
 				runOnUiThread(() -> {

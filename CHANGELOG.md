@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.2-Beta
+
+### Fixed
+- **Hero is edge to edge like Crunchyroll:** the text, buttons and page dashes now share the same 16dp margins instead of the wide 32dp gap.
+- **Bigger mascot** in the header (60dp).
+- **Title logos find far more anime.** Matching now tries every title of the anime (English, romaji, synonyms), ignores season
+  markers ("2nd Season", "Part 2"), searches both TV shows and movies, accepts near matches (still refusing weak ones),
+  and uses larger logo images. It still needs the `TMDB_API_KEY` secret to be in the build.
+
 ## 1.10.1-Beta
 
 ### Fixed

@@ -30,7 +30,7 @@
         android:id="@+id/dashes"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/large_margin"
+        android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="14dp"
         android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
