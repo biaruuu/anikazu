@@ -111,6 +111,35 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 			try {
 				var context = getAnyContext();
 				var info = AniMedia.load(context, anilistId);
+
+				// The list comes from AniList's schedule plus episode metadata, so it is there at once.
+				// Streams are only looked up when an episode is played.
+				int count = 0;
+				if(info.nextEpisode > 0) count = info.nextEpisode - 1;
+				else if(info.episodes > 0 && !"NOT_YET_RELEASED".equals(info.status)) count = info.episodes;
+				if(count > 0 && info.episodes > 0) count = Math.min(count, info.episodes);
+
+				if(count > 0) {
+					var meta = EpisodeMeta.load(context, info);
+					var listed = new ArrayList<CatalogEpisode>(count);
+
+					for(int number = 1; number <= count; number++) {
+						var item = meta.get(number);
+						var title = item != null && item.title() != null ? number + ". " + item.title() : "Episode " + number;
+						var image = item != null ? item.image() : null;
+						var overview = item != null ? item.overview() : null;
+						var minutes = item != null && item.minutes() > 0 ? item.minutes() : info.duration;
+						var air = item != null ? item.airMillis() : 0L;
+
+						var episode = new CatalogEpisode(title, URL_PREFIX + ":" + anilistId + ":" + number, image, overview, air, number);
+						episode.setMeta(minutes > 0 ? minutes + "m" : null);
+						listed.add(episode);
+					}
+
+					callback.onSuccess(listed);
+					return;
+				}
+
 				var pool = Executors.newFixedThreadPool(6);
 
 				try {

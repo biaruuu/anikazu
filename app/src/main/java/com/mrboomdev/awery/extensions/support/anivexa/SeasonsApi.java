@@ -172,6 +172,19 @@ public final class SeasonsApi {
 	/**
 	 * @return A YouTube video id of the trailer, or null when there is none
 	 */
+	public record Airing(int episode, long airingAtSeconds) {}
+
+	/** The next episode to air and when, or null when the show isn't airing. */
+	@Nullable
+	public static Airing loadNextAiring(Context context, int id) {
+		try {
+			var info = AniMedia.load(context, String.valueOf(id));
+			return info.nextEpisode > 0 && info.nextAiringAt > 0 ? new Airing(info.nextEpisode, info.nextAiringAt) : null;
+		} catch(Exception e) {
+			return null;
+		}
+	}
+
 	@Nullable
 	public static String loadTrailer(Context context, int id) {
 		try {

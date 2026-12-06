@@ -26,6 +26,14 @@ final class AniMedia {
 	String status = "RELEASING", format;
 	/** 0 means unknown */
 	int episodes;
+	/** AniList's own numbering: the next episode to air and when (epoch seconds). 0 means none */
+	int nextEpisode;
+	long nextAiringAt;
+	int startYear, startMonth, startDay, duration;
+	@Nullable String banner, cover;
+	/** Episode number to {title, thumbnail} from AniList's streaming episodes. Often empty */
+	final java.util.Map<Integer, String[]> streaming = new java.util.HashMap<>();
+	long loadedAt;
 	private Integer prequelOffset;
 
 	private AniMedia(String id) {
@@ -34,9 +42,10 @@ final class AniMedia {
 
 	static AniMedia load(Context context, String anilistId) throws Exception {
 		var cached = cache.get(anilistId);
-		if(cached != null) return cached;
+		// The airing schedule changes, so it isn't kept forever
+		if(cached != null && System.currentTimeMillis() - cached.loadedAt < 10 * 60_000) return cached;
 
-		var data = query(context, "query($id:Int){Media(id:$id,type:ANIME){id idMal title{english romaji native} status format episodes synonyms}}", anilistId);
+		var data = query(context, "query($id:Int){Media(id:$id,type:ANIME){id idMal title{english romaji native} status format episodes duration synonyms bannerImage coverImage{extraLarge} startDate{year month day} nextAiringEpisode{episode airingAt} streamingEpisodes{title thumbnail}}}", anilistId);
 		var json = data.optJSONObject("Media");
 		if(json == null) throw new Exception("AniList has no title with id " + anilistId);
 
@@ -45,6 +54,42 @@ final class AniMedia {
 		media.status = json.optString("status", "RELEASING");
 		media.format = json.isNull("format") ? null : json.optString("format");
 		media.episodes = json.isNull("episodes") ? 0 : json.optInt("episodes");
+		media.duration = json.isNull("duration") ? 0 : json.optInt("duration");
+		media.banner = json.isNull("bannerImage") ? null : json.optString("bannerImage");
+		media.loadedAt = System.currentTimeMillis();
+
+		var coverJson = json.optJSONObject("coverImage");
+		if(coverJson != null && !coverJson.isNull("extraLarge")) media.cover = coverJson.optString("extraLarge");
+
+		var startDate = json.optJSONObject("startDate");
+
+		if(startDate != null) {
+			media.startYear = startDate.optInt("year");
+			media.startMonth = startDate.optInt("month");
+			media.startDay = startDate.optInt("day");
+		}
+
+		var next = json.optJSONObject("nextAiringEpisode");
+
+		if(next != null) {
+			media.nextEpisode = next.optInt("episode");
+			media.nextAiringAt = next.optLong("airingAt");
+		}
+
+		var streamingJson = json.optJSONArray("streamingEpisodes");
+		var numberPattern = java.util.regex.Pattern.compile("(?i)episode\\s*(\\d+)\\s*[-:–]?\\s*(.*)");
+
+		for(int i = 0; streamingJson != null && i < streamingJson.length(); i++) {
+			var item = streamingJson.optJSONObject(i);
+			if(item == null) continue;
+
+			var matcher = numberPattern.matcher(item.optString("title"));
+			if(!matcher.find()) continue;
+
+			var number = Integer.parseInt(matcher.group(1));
+			var name = matcher.group(2).trim();
+			media.streaming.putIfAbsent(number, new String[]{ name, item.isNull("thumbnail") ? null : item.optString("thumbnail") });
+		}
 
 		var titles = new LinkedHashSet<String>();
 		var title = json.optJSONObject("title");

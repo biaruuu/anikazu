@@ -316,6 +316,21 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		Glide.with(this).load(res).into(binding.pause);
 	}
 
+	/** English first (title says English / en / eng), otherwise the first track, or nothing when there are none. */
+	@Nullable
+	private static CatalogSubtitle pickDefaultSubtitle(@Nullable List<CatalogSubtitle> subtitles) {
+		if(subtitles == null || subtitles.isEmpty()) return null;
+
+		for(var subtitle : subtitles) {
+			var title = subtitle.getTitle() == null ? "" : subtitle.getTitle().toLowerCase(java.util.Locale.ROOT).trim();
+
+			if(title.equals("en") || title.startsWith("en ") || title.startsWith("en-") || title.startsWith("en_")
+					|| title.contains("english") || title.contains("eng")) return subtitle;
+		}
+
+		return subtitles.get(0);
+	}
+
 	// ---- Audio boost (Android's LoudnessEnhancer on the player's audio session) ----
 
 	@Override
@@ -540,8 +555,12 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		}
 
 		// Subtitles are turned on automatically, English tracks are sorted first
-		var defaultSubtitles = video.getSubtitles();
-		selectSubtitles(defaultSubtitles != null && !defaultSubtitles.isEmpty() ? defaultSubtitles.get(0) : null);
+		player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+				.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+				.setPreferredTextLanguage("en")
+				.build());
+
+		selectSubtitles(pickDefaultSubtitle(video.getSubtitles()));
 
 		if(video.getSubtitles().isEmpty()) {
 			binding.subtitles.setAlpha(.35f);

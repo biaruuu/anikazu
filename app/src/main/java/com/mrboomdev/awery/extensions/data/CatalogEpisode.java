@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Contract;
 import java.util.List;
 
 public class CatalogEpisode implements Parcelable, Comparable<CatalogEpisode> {
-	protected String title, banner, description, url;
+	protected String title, banner, description, url, meta;
 	protected float number;
 	protected final long releaseDate;
 	protected List<CatalogVideo> videos;
@@ -36,6 +36,7 @@ public class CatalogEpisode implements Parcelable, Comparable<CatalogEpisode> {
 		url = in.readString();
 		number = in.readFloat();
 		releaseDate = in.readLong();
+		meta = in.readString();
 	}
 
 	public static final Creator<CatalogEpisode> CREATOR = new Creator<>() {
@@ -72,6 +73,15 @@ public class CatalogEpisode implements Parcelable, Comparable<CatalogEpisode> {
 
 	public void setBanner(String banner) {
 		this.banner = banner;
+	}
+
+	/** A short line like "24m" shown beside the release date. */
+	public String getMeta() {
+		return meta;
+	}
+
+	public void setMeta(String meta) {
+		this.meta = meta;
 	}
 
 	public String getDescription() {
@@ -115,6 +125,7 @@ public class CatalogEpisode implements Parcelable, Comparable<CatalogEpisode> {
 		dest.writeString(url);
 		dest.writeFloat(number);
 		dest.writeLong(releaseDate);
+		dest.writeString(meta);
 	}
 
 	@Override

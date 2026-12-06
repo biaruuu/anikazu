@@ -43,6 +43,12 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 	private OnEpisodeSelectedListener onEpisodeSelectedListener;
 	private ArrayList<CatalogEpisode> items = new ArrayList<>();
 	private CatalogMedia media;
+	private boolean ascending = true;
+
+	/** Takes effect on the next setItems call. */
+	public void setAscending(boolean ascending) {
+		this.ascending = ascending;
+	}
 
 	public MediaPlayEpisodesAdapter() {
 		setHasStableIds(true);
@@ -66,7 +72,9 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 		}
 
 		this.items = new ArrayList<>(items);
-		Collections.sort(this.items);
+		this.items.sort(ascending
+				? java.util.Comparator.comparingDouble(CatalogEpisode::getNumber)
+				: java.util.Comparator.comparingDouble(CatalogEpisode::getNumber).reversed());
 
 		new Thread(() -> {
 			var progressDao = getDatabase().getMediaProgressDao();
@@ -138,7 +146,6 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 	public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
 		var inflater = LayoutInflater.from(parent.getContext());
 		var binding = ItemListEpisodeBinding.inflate(inflater, parent, false);
-		setTopMargin(binding.getRoot(), dpPx(12));
 		var holder = new ViewHolder(binding);
 
 		binding.options.setOnClickListener(v -> {
@@ -151,7 +158,6 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 			menu.getMenu().add(0, 0, 0, progress != 0
 					? "Remove from watched" : "Mark as watched");
 
-			menu.getMenu().add(0, 1, 0, "See comments");
 //			menu.getMenu().add(0, 2, 0, "Download");
 //			menu.getMenu().add(0, 3, 0, "Share");
 //			menu.getMenu().add(0, 4, 0, "Hide");
@@ -220,8 +226,8 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 
 		public void updateProgress() {
 			long progress = Objects.requireNonNullElse(progresses.get(item), 0L);
-			binding.container.setAlpha((progress != 0) ? .6f : 1);
-			binding.bannerWrapper.setAlpha((progress != 0) ? .4f : 1);
+			binding.badgeWatched.setVisibility(progress != 0 ? View.VISIBLE : View.GONE);
+			binding.bannerWrapper.setAlpha((progress != 0) ? .6f : 1);
 		}
 
 		@SuppressLint("SetTextI18n")
@@ -229,30 +235,40 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 			this.item = item;
 
 			binding.title.setText(item.getTitle());
+			binding.badgeNumber.setText("E" + (int) item.getNumber());
 			updateProgress();
+
+			var meta = new StringBuilder();
+			if(item.getMeta() != null && !item.getMeta().isBlank()) meta.append(item.getMeta());
 
 			if(item.getReleaseDate() > 0) {
 				var calendar = Calendar.getInstance();
 				calendar.setTimeInMillis(item.getReleaseDate());
 
-				binding.description.setVisibility(View.VISIBLE);
-
-				binding.description.setText(calendar.get(Calendar.DATE)
-						+ "/" + (calendar.get(Calendar.MONTH) + 1)
-						+ "/" + calendar.get(Calendar.YEAR));
-			} else {
-				binding.description.setVisibility(View.GONE);
+				if(meta.length() > 0) meta.append(" · ");
+				meta.append(String.format(java.util.Locale.US, "%04d.%02d.%02d",
+						calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DATE)));
 			}
 
-			if(item.getBanner() != null) {
-				binding.bannerWrapper.setVisibility(View.VISIBLE);
-				binding.banner.setImageDrawable(null);
+			binding.meta.setText(meta);
+			binding.meta.setVisibility(meta.length() == 0 ? View.GONE : View.VISIBLE);
 
+			var description = item.getDescription();
+			binding.description.setText(description);
+			binding.description.setVisibility(description == null || description.isBlank() ? View.GONE : View.VISIBLE);
+
+			// No thumbnail of its own? Use the show's artwork so the rows stay aligned
+			var image = item.getBanner();
+			if(image == null && media != null) image = media.getBestBanner();
+
+			binding.bannerWrapper.setVisibility(View.VISIBLE);
+			binding.banner.setImageDrawable(null);
+
+			if(image != null) {
 				Glide.with(binding.banner)
-						.load(item.getBanner())
+						.load(image)
 						.into(binding.banner);
 			} else {
-				binding.bannerWrapper.setVisibility(View.GONE);
 				Glide.with(binding.banner).clear(binding.banner);
 			}
 		}

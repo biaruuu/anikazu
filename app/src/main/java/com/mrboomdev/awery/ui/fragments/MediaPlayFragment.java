@@ -460,26 +460,19 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
 
 		startTrailer(binding);
+		startCountdown(binding);
 
 		// ---- Actions ----
 		binding.actionBookmark.setOnClickListener(v -> MediaUtils.openMediaBookmarkMenu(requireContext(), media));
 		binding.actionShare.setOnClickListener(v -> MediaUtils.shareMedia(requireContext(), media));
 
-		binding.actionComments.setOnClickListener(v -> {
-			if(requireActivity() instanceof com.mrboomdev.awery.ui.activity.MediaActivity activity) {
-				activity.launchAction(MediaUtils.ACTION_COMMENTS);
-			}
-		});
 
 		binding.episodesSort.setOnClickListener(v -> {
 			episodesAscending = !episodesAscending;
 			binding.episodesSort.setText(episodesAscending ? "Oldest" : "Newest");
 
-			if(shownEpisodes != null) {
-				var sorted = new ArrayList<CatalogEpisode>(shownEpisodes);
-				if(!episodesAscending) Collections.reverse(sorted);
-				episodesAdapter.setItems(media, sorted);
-			}
+			episodesAdapter.setAscending(episodesAscending);
+			if(shownEpisodes != null) episodesAdapter.setItems(media, shownEpisodes);
 		});
 
 		// ---- Synopsis ----
@@ -500,6 +493,53 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		}
 
 		loadSeasons(binding);
+	}
+
+	private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+	private Runnable tickerTask;
+	private boolean countdownRequested;
+
+	/** "Episode 11 in 6d 3h 50m 17s", ticking every second, for shows that are still airing. */
+	private void startCountdown(@NonNull LayoutWatchVariantsBinding binding) {
+		var anilistId = media != null ? media.getId("anilist") : null;
+		if(anilistId == null || countdownRequested) return;
+		countdownRequested = true;
+
+		var appContext = requireContext().getApplicationContext();
+
+		new Thread(() -> {
+			var airing = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.loadNextAiring(appContext, Integer.parseInt(anilistId));
+			if(airing == null) return;
+
+			runOnUiThread(() -> {
+				if(!isAdded()) return;
+
+				var image = media.getBestBanner();
+				if(image != null) Glide.with(binding.countdownImage).load(image).into(binding.countdownImage);
+
+				binding.countdownTitle.setText("Episode " + airing.episode());
+				binding.countdownRow.setVisibility(View.VISIBLE);
+
+				tickerTask = new Runnable() {
+					@Override
+					public void run() {
+						var left = airing.airingAtSeconds() - System.currentTimeMillis() / 1000;
+
+						if(left <= 0) {
+							binding.countdownTime.setText("Airing now");
+							return;
+						}
+
+						var days = left / 86400;
+						var text = (days > 0 ? days + "d " : "") + (left % 86400) / 3600 + "h " + (left % 3600) / 60 + "m " + left % 60 + "s";
+						binding.countdownTime.setText("in " + text);
+						ticker.postDelayed(this, 1000);
+					}
+				};
+
+				tickerTask.run();
+			});
+		}, "Watch-countdown").start();
 	}
 
 	private int topInset;
@@ -561,6 +601,8 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 	@Override
 	public void onDestroyView() {
 		super.onDestroyView();
+		ticker.removeCallbacksAndMessages(null);
+		countdownRequested = false;
 
 		if(trailerView != null) {
 			trailerView.release();
@@ -698,9 +740,8 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 					placeholderAdapter.setEnabled(false);
 
-					var ordered = new ArrayList<CatalogEpisode>(finalEpisodes);
-					if(!episodesAscending) Collections.reverse(ordered);
-					episodesAdapter.setItems(media, ordered);
+					episodesAdapter.setAscending(episodesAscending);
+					episodesAdapter.setItems(media, finalEpisodes);
 				});
 			}
 
@@ -886,6 +927,8 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 		ViewUtil.setOnApplyUiInsetsListener(recycler, insets -> {
 			topInset = insets.top;
+			recycler.setPadding(recycler.getPaddingLeft(), 0, recycler.getPaddingRight(), insets.bottom + dpPx(16));
+			recycler.setClipToPadding(false);
 			variantsAdapter.getBinding(b -> ViewUtil.setTopMargin(b.heroBack, insets.top + dpPx(12)));
 			variantsAdapter.getBinding(b -> ViewUtil.setTopMargin(b.heroMute, insets.top + dpPx(12)));
 			setRightPadding(recycler, insets.right);

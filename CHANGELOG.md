@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0-Beta
+
+### Changed
+- **Episodes show up instantly.** The list is built from AniList's schedule plus episode details, so you no longer wait for
+  streaming sites. Episode names, synopses, thumbnails, runtimes and air dates come from TMDB when the build has a
+  `TMDB_API_KEY` (same as KiroApp), otherwise from Kitsu and MyAnimeList. Streams are looked up only when you press play.
+- **KiroApp-style episode rows:** thumbnail with an `E5` badge, a *Watched* badge, `5. Title`, `24m · 2026.10.31`, and the synopsis.
+  Oldest/Newest sorting now really reverses the list.
+- **Airing countdown:** shows still airing get a live "Episode 11 - in 6d 3h 50m 17s" card above the list.
+- **English subtitles are picked automatically** (and English is preferred by the player).
+- The Play button is ready right away.
+
+### Removed
+- Comments (button, tab and the episode menu entry).
+- The bottom navigation on the details page. The list now respects the system navigation bar.
+
 ## 1.4.0-Beta
 
 ### Changed
