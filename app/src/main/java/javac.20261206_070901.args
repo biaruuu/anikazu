@@ -1,0 +1,14 @@
+-proc:none
+--release
+17
+-d
+/tmp/claude-0/-home-claude/d08ff345-1fb8-5afc-8362-d8519d43f9f6/scratchpad/jout
+com/mrboomdev/awery/extensions/support/anivexa/AnivexaApi.java
+com/mrboomdev/awery/extensions/support/anivexa/AnivexaManager.java
+com/mrboomdev/awery/extensions/support/anivexa/AnivexaProvider.java
+com/mrboomdev/awery/extensions/data/CatalogVideo.java
+com/mrboomdev/awery/ui/ThemeManager.java
+com/mrboomdev/awery/ui/activity/player/PlayerActivity.java
+com/mrboomdev/awery/ui/fragments/MediaPlayFragment.java
+com/mrboomdev/awery/extensions/ExtensionsFactory.java
+com/mrboomdev/awery/app/AweryApp.java
