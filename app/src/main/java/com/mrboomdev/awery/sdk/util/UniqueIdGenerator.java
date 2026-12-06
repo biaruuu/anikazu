@@ -9,7 +9,7 @@ public class UniqueIdGenerator {
 		return counter.incrementAndGet();
 	}
 
-	public int getInt() {
+	public int getInteger() {
 		return (int) counter.incrementAndGet();
 	}
 
