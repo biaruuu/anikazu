@@ -71,8 +71,12 @@
             android:shadowColor="#000000"
             android:shadowRadius="6"
             android:textAllCaps="true"
+            android:autoSizeMaxTextSize="@dimen/hero_title_max"
+            android:autoSizeMinTextSize="18sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:lineSpacingMultiplier="0.95"
             android:textColor="#FFFFFF"
-            android:textSize="30sp"
             tools:text="That Time I Got Reincarnated as a Slime" />
 
         <LinearLayout
@@ -107,7 +111,7 @@
                 android:shadowColor="#000000"
                 android:shadowRadius="2"
                 android:textColor="#E6FFFFFF"
-                android:textSize="13sp"
+                android:textSize="@dimen/hero_meta_size"
                 tools:text="Action, Comedy, Fantasy" />
 
             <TextView
@@ -117,7 +121,7 @@
                 android:layout_marginHorizontal="8dp"
                 android:text="•"
                 android:textColor="#E6FFFFFF"
-                android:textSize="13sp"
+                android:textSize="@dimen/hero_meta_size"
                 tools:ignore="HardcodedText" />
 
             <TextView
@@ -128,7 +132,7 @@
                 android:shadowColor="#000000"
                 android:shadowRadius="2"
                 android:textColor="#E6FFFFFF"
-                android:textSize="13sp"
+                android:textSize="@dimen/hero_meta_size"
                 tools:text="8.4/10" />
 
         </LinearLayout>
@@ -143,7 +147,8 @@
             android:shadowColor="#000000"
             android:shadowRadius="3"
             android:textColor="#F2FFFFFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/hero_desc_size"
+            android:lineSpacingMultiplier="1.05"
             tools:text="@tools:sample/lorem/random" />
 
         <LinearLayout
@@ -156,28 +161,34 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/watch"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="@dimen/hero_button_height"
                 android:layout_weight="1"
+                android:autoSizeMaxTextSize="15sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
                 android:fontFamily="@font/poppins_bold"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:maxLines="1"
+                android:paddingHorizontal="12dp"
                 android:text="@string/watch_now"
                 android:textAllCaps="true"
                 android:textColor="?attr/colorOnPrimary"
-                android:textSize="14sp"
                 app:backgroundTint="?attr/colorPrimary"
                 app:cornerRadius="3dp"
                 app:icon="@drawable/ic_round_play_arrow_24"
-                app:iconSize="26dp"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="22dp"
                 app:iconTint="?attr/colorOnPrimary" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bookmark"
                 style="@style/Widget.Material3.Button.OutlinedButton.Icon"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:layout_marginStart="10dp"
+                android:layout_width="@dimen/hero_button_height"
+                android:layout_height="@dimen/hero_button_height"
+                android:layout_marginStart="@dimen/hero_gap"
                 android:contentDescription="@string/library"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
@@ -186,7 +197,7 @@
                 app:icon="@drawable/ic_bookmark_outlined"
                 app:iconGravity="textStart"
                 app:iconPadding="0dp"
-                app:iconSize="26dp"
+                app:iconSize="24dp"
                 app:iconTint="#FFFFFF"
                 app:strokeColor="#FFFFFF"
                 app:strokeWidth="2dp" />

@@ -50,14 +50,15 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		if(dashes == null) return;
 		var context = dashes.getContext();
 		var density = context.getResources().getDisplayMetrics().density;
-		var count = Math.min(items.size(), 8);
+		var count = Math.min(items.size(), 9);
 
 		if(dashes.getChildCount() != count) {
 			dashes.removeAllViews();
 
 			for(int i = 0; i < count; i++) {
 				var dash = new View(context);
-				var params = new android.widget.LinearLayout.LayoutParams((int) (28 * density), (int) (4 * density));
+				// Equal bars that share the row, so nine of them fit any screen width
+				var params = new android.widget.LinearLayout.LayoutParams(0, (int) (4 * density), 1f);
 				params.setMarginEnd((int) (6 * density));
 				dashes.addView(dash, params);
 			}
@@ -78,7 +79,8 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 	@SuppressLint("NotifyDataSetChanged")
 	public void setItems(Collection<? extends CatalogMedia> items) {
 		this.items.clear();
-		this.items.addAll(items);
+		var nine = new ArrayList<CatalogMedia>(items);
+		this.items.addAll(nine.size() > 9 ? nine.subList(0, 9) : nine);
 		adapter.notifyDataSetChanged();
 		updateDashes();
 	}

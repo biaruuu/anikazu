@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.0-Beta
+
+### Fixed
+- **Hero no longer looks dark or blurry:** the fade is much lighter and only covers the lower part, and the hero is sized to the cover's shape so it is cropped and scaled less.
+- **App icon is just the mascot TV**, transparent, with no black square or background colour. The header logo is the mascot too, without the round card.
+
+### Changed
+- **Responsive hero:** title text auto-sizes (up to 3 lines), description, meta line, and the Play and bookmark buttons scale with the screen width
+  (phone / large phone / tablet). The Play button's text shrinks to fit "Continue watching E12" and its icon sits next to the text.
+- **9 slides** in the hero, with 9 equal page dashes that fit any width.
+
 ## 1.9.0-Beta
 
 ### Changed
