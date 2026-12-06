@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0-Beta
+
+### Changed
+- **Crunchyroll-style home hero.** Full-bleed HD artwork (the high resolution cover) fading into the page, the anime's
+  own **title logo** (from TMDB when the build has a `TMDB_API_KEY`, otherwise a bold styled title), a meta line, a three
+  line description, a wide **PLAY / CONTINUE WATCHING E#** button with a square outlined bookmark button, and dash page indicators.
+- The app now has its own package id, **com.biaruuu.anikazu**. Android treats it as a new app: install it next to the old
+  one, and your old library stays in the old app.
+
 ## 1.8.0-Beta
 
 ### Fixed

@@ -42,6 +42,34 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 	private final List<CatalogMedia> items = new ArrayList<>();
 	private LayoutHeaderMainBinding header;
 	private final PagerAdapter adapter = new PagerAdapter();
+	private android.widget.LinearLayout dashes;
+	private int selectedPage;
+
+	/** Short bars under the buttons, the current one is filled. Like a streaming service hero. */
+	private void updateDashes() {
+		if(dashes == null) return;
+		var context = dashes.getContext();
+		var density = context.getResources().getDisplayMetrics().density;
+		var count = Math.min(items.size(), 8);
+
+		if(dashes.getChildCount() != count) {
+			dashes.removeAllViews();
+
+			for(int i = 0; i < count; i++) {
+				var dash = new View(context);
+				var params = new android.widget.LinearLayout.LayoutParams((int) (28 * density), (int) (4 * density));
+				params.setMarginEnd((int) (6 * density));
+				dashes.addView(dash, params);
+			}
+		}
+
+		for(int i = 0; i < count; i++) {
+			var shape = new android.graphics.drawable.GradientDrawable();
+			shape.setCornerRadius(4 * density);
+			shape.setColor(i == selectedPage ? Color.WHITE : 0x55FFFFFF);
+			dashes.getChildAt(i).setBackground(shape);
+		}
+	}
 
 	public LayoutHeaderMainBinding getHeader() {
 		return header;
@@ -52,6 +80,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		this.items.clear();
 		this.items.addAll(items);
 		adapter.notifyDataSetChanged();
+		updateDashes();
 	}
 
 	@NonNull
@@ -74,10 +103,16 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			ViewUtil.setLeftMargin(binding.headerWrapper, insets.left);
 		}, parent);
 
-		if(binding.pageIndicator != null) {
-			ViewUtil.setOnApplyUiInsetsListener(binding.pageIndicator, insets ->
-					ViewUtil.setRightMargin(binding.pageIndicator, insets.right), parent);
-		}
+		this.dashes = binding.dashes;
+		binding.pager.registerOnPageChangeCallback(new androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+			@Override
+			public void onPageSelected(int position) {
+				selectedPage = position;
+				updateDashes();
+			}
+		});
+
+		updateDashes();
 
 		return binding.getRoot();
 	}
@@ -213,18 +248,16 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 				binding.description.setShadowLayer(0, 0, 0, 0);
 			}
 
-			Glide.with(binding.getRoot())
-					.load(item.poster.extraLarge)
-					.transition(withCrossFade())
-					.into(binding.poster);
+			this.item = item;
 
-			/*
-			 Because of some strange bug we have to load banner by our hands
-			 or else it'll in some moment will stretch
-			*/
+			// The tall, high resolution cover fills the hero on a phone, the wide banner is for landscape
+			var portrait = getConfiguration(getContext(binding)).orientation != Configuration.ORIENTATION_LANDSCAPE;
+			var artwork = portrait || item.banner == null
+					? (item.poster.extraLarge != null ? item.poster.extraLarge : item.poster.large)
+					: item.banner;
 
 			Glide.with(binding.getRoot())
-					.load(item.banner != null ? item.banner : item.poster.extraLarge)
+					.load(artwork != null ? artwork : item.banner)
 					.into(new CustomTarget<Drawable>() {
 						@Override
 						public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
@@ -236,7 +269,46 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 						public void onLoadCleared(@Nullable Drawable placeholder) {}
 					});
 
-			this.item = item;
+			// The anime's own logo instead of plain text, when there is one
+			binding.logo.setVisibility(View.GONE);
+			binding.logo.setImageDrawable(null);
+			binding.title.setVisibility(View.VISIBLE);
+
+			new Thread(() -> {
+				var url = com.mrboomdev.awery.extensions.support.anivexa.TitleLogo.find(binding.getRoot().getContext(), item.getTitle());
+				if(url == null) return;
+
+				runOnUiThread(() -> {
+					if(item != PagerViewHolder.this.item) return;
+
+					Glide.with(binding.getRoot()).load(url).into(new CustomTarget<Drawable>() {
+						@Override
+						public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
+							if(item != PagerViewHolder.this.item) return;
+							binding.logo.setImageDrawable(resource);
+							binding.logo.setVisibility(View.VISIBLE);
+							binding.title.setVisibility(View.GONE);
+						}
+
+						@Override
+						public void onLoadCleared(@Nullable Drawable placeholder) {}
+					});
+				});
+			}, "hero-logo").start();
+
+			// "Continue watching E5" when something was started, otherwise "Play"
+			binding.watch.setText("Play");
+
+			new Thread(() -> {
+				var progress = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao().get(item.globalId);
+				if(progress == null || progress.lastEpisode == null || progress.lastEpisode < 1) return;
+
+				var number = (int) (float) progress.lastEpisode;
+
+				runOnUiThread(() -> {
+					if(item == PagerViewHolder.this.item) binding.watch.setText("Continue watching E" + number);
+				});
+			}, "hero-progress").start();
 		}
 	}
 }

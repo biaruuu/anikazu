@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Soft dark top so the header icons stay visible -->
+    <item>
+        <shape>
+            <gradient android:angle="270" android:startColor="#99000000" android:centerColor="#00000000" android:endColor="#00000000" />
+        </shape>
+    </item>
+    <!-- Strong fade into the page at the bottom, where the text lives -->
+    <item>
+        <shape>
+            <gradient android:angle="90" android:startColor="?android:colorBackground" android:centerColor="#CC000000" android:endColor="#00000000" android:centerY="0.45" />
+        </shape>
+    </item>
+</layer-list>

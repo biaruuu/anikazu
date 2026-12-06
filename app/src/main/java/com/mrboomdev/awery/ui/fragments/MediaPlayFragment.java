@@ -138,6 +138,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			if(progress == null) progress = new CatalogMediaProgress(media.globalId);
 
 			progress.lastWatchSource = selectedSource.getId();
+			progress.lastEpisode = episode.getNumber();
 
 			// Anything you start watching shows up in the Library, otherwise it would stay empty unless a list was picked by hand
 			if(progress.getListsCount() == 0) progress.addToList("1");
