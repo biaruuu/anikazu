@@ -15,10 +15,18 @@ public class AnivexaManager extends ExtensionsManager {
 	public static final String EXTENSION_ID = "com.mrboomdev.awery.extension.anivexa";
 
 	/** Order matters, it is also the priority used by the automatic fallback. */
-	private static final List<StreamSource> SOURCES = List.of(
-			new AnimeDunyaSource(),
-			new AnimeGgSource(),
-			new AnimeHeavenSource());
+	private static final List<StreamSource> SOURCES;
+
+	static {
+		var list = new java.util.ArrayList<StreamSource>(List.of(
+				new AnimeDunyaSource(),
+				new AnimeGgSource(),
+				new AnimeHeavenSource()));
+
+		// Ported from KiroApp. They find an episode by its AniList id wherever they can
+		list.addAll(KiroProviders.all());
+		SOURCES = List.copyOf(list);
+	}
 
 	static List<StreamSource> sources() {
 		return SOURCES;

@@ -277,7 +277,7 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 
 	private List<CatalogVideo> resolve(Context context, String anilistId, int number) throws Exception {
 		var info = AniMedia.load(context, anilistId);
-		var pool = Executors.newFixedThreadPool(8);
+		var pool = Executors.newFixedThreadPool(32);
 
 		try {
 			var service = new ExecutorCompletionService<List<Candidate>>(pool);
@@ -337,7 +337,10 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 					headers.append(header.getKey()).append(": ").append(header.getValue()).append('\n');
 				}
 
-				var title = candidate.source.getTitle()
+				var base = candidate.source instanceof KiroSource
+						? stream.title().replaceAll("\\s*\\d{3,4}p$", "")
+						: candidate.source.getTitle();
+				var title = base
 						+ (candidate.height > 0 ? " • " + candidate.height + "p" : "")
 						+ " • " + ("sub".equals(candidate.audio) ? "Sub" : "Dub");
 

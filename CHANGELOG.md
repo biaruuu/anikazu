@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0-Beta
+
+### Added
+- **More streaming sources, ported from KiroApp:** Anivault (MegaPlay, Anikoto, DesiDub), Animetsu (Bee, Koto, Wave, GG),
+  Animex, Miruro, Gojo, AnimePahe (Kwik) and AniZone. They run alongside the existing sources and the app still picks the best
+  stream automatically; sub and dub are both searched.
+- Optional Filipino dub source (needs the build secrets `FIREBASE_PROJECT_ID` and `FIREBASE_API_KEY`; otherwise it stays silent).
+
+### Accuracy
+- Sources that support AniList ids use them directly. Title-searching sources use season-aware scoring against every title,
+  the start year and the episode count, and refuse weak matches.
+- Anivault's title-based sources are checked to be the right season (MAL id when available) before use.
+- Each stream is probed before it is offered, and sub/dub is corrected from the playlist's audio languages.
+- Stream names now show the server, e.g. "Animetsu Bee - 1080p - Sub".
+
 ## 1.5.0-Beta
 
 ### Changed

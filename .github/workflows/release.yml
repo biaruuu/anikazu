@@ -27,6 +27,8 @@ jobs:
       - name: Build APKs
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleProdModernRelease assembleProdLegacyRelease

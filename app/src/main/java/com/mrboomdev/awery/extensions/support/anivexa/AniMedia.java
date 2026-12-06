@@ -34,6 +34,7 @@ final class AniMedia {
 	/** Episode number to {title, thumbnail} from AniList's streaming episodes. Often empty */
 	final java.util.Map<Integer, String[]> streaming = new java.util.HashMap<>();
 	long loadedAt;
+	@Nullable String titleEnglish, titleRomaji;
 	private Integer prequelOffset;
 
 	private AniMedia(String id) {
@@ -93,6 +94,11 @@ final class AniMedia {
 
 		var titles = new LinkedHashSet<String>();
 		var title = json.optJSONObject("title");
+
+		if(title != null) {
+			if(!title.isNull("english")) media.titleEnglish = title.optString("english");
+			if(!title.isNull("romaji")) media.titleRomaji = title.optString("romaji");
+		}
 
 		if(title != null) {
 			for(var key : new String[]{ "english", "romaji", "native" }) {

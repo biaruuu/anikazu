@@ -26,6 +26,30 @@ final class Net {
 
 	record Result(int code, String body, List<String> cookies) {}
 
+	record Bytes(int code, byte[] data, String contentType) {}
+
+	/** Like {@link #request} but keeps the body as it is. Needed for binary or scrambled answers. */
+	static Bytes bytes(Context context, String url, @Nullable Map<String, String> headers) throws IOException {
+		var builder = new Request.Builder().url(url).header("User-Agent", UA).get();
+
+		if(headers != null) {
+			for(var header : headers.entrySet()) builder.header(header.getKey(), header.getValue());
+		}
+
+		try(var response = client(context).newCall(builder.build()).execute()) {
+			var type = response.header("Content-Type");
+			return new Bytes(response.code(), response.body() != null ? response.body().bytes() : new byte[0], type == null ? "" : type);
+		}
+	}
+
+	/** A client that gives up after {@code seconds}. */
+	static OkHttpClient client(Context context, long seconds) {
+		return client(context).newBuilder()
+				.callTimeout(seconds, TimeUnit.SECONDS)
+				.readTimeout(seconds, TimeUnit.SECONDS)
+				.build();
+	}
+
 	private static synchronized OkHttpClient client(Context context) {
 		if(client == null) {
 			client = HttpClient.getClient(context).newBuilder()
