@@ -208,7 +208,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			MediaUtils.loadBookmarkState(current, saved -> {
 				if(current != item) return;
 				binding.bookmark.setIcon(androidx.core.content.ContextCompat.getDrawable(binding.getRoot().getContext(),
-						saved ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark_outlined));
+						saved ? com.mrboomdev.awery.R.drawable.ic_bookmark_filled : com.mrboomdev.awery.R.drawable.ic_bookmark_outlined));
 			});
 		}
 
