@@ -337,7 +337,7 @@ public class MediaUtils {
 								if(!entry.getValue()) continue;
 
 								for(var list : lists) {
-									if(list.getId().equals(entry.getKey())) names.add(list.getTitle());
+									if(list.getId().equals(entry.getKey())) names.add(list.toCatalogList().getTitle());
 								}
 							}
 
