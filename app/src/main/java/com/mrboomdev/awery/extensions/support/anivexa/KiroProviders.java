@@ -55,7 +55,7 @@ final class KiroProviders {
 		var list = new ArrayList<StreamSource>();
 
 		for(Provider provider : new Provider[]{
-				new Anivault(), new Animetsu(), new Animex(), new Miruro(), new Gojo(), new AnimePahe(), new AniZone(), new FilipinoDub()
+				new Anivault(), new KiroDirect.Anikoto(), new Animetsu(), new Animex(), new Miruro(), new Gojo(), new AnimePahe(), new AniZone(), new FilipinoDub()
 		}) list.add(new KiroSource(provider));
 
 		return list;

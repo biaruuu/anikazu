@@ -589,27 +589,62 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	private java.util.List<com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.Segment> segments = java.util.List.of();
 	@Nullable private com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.Segment currentSegment;
 
-	/** The first (best) video the connection can carry. Falls back to the best one when the speed is unknown. */
+	/** "sub" (Japanese audio, English subtitles) unless the viewer chose the English dub. */
+	public String audioPreference() {
+		return getSharedPreferences("player", MODE_PRIVATE).getString("audio_pref", "sub");
+	}
+
+	public void setAudioPreference(String audio) {
+		getSharedPreferences("player", MODE_PRIVATE).edit().putString("audio_pref", audio).apply();
+	}
+
+	public static boolean isDubTitle(@Nullable String title) {
+		return title != null && title.endsWith("Dub");
+	}
+
+	/** The first (best) video of the preferred audio that the connection can carry. Falls back to the other audio. */
 	private int pickForNetwork(java.util.List<CatalogVideo> videos) {
+		var wantDub = "dub".equals(audioPreference());
+		var anyWanted = false;
+
+		for(var video : videos) {
+			if(isDubTitle(video.getTitle()) == wantDub) {
+				anyWanted = true;
+				break;
+			}
+		}
+
+		if(!anyWanted) wantDub = !wantDub;
+
+		var first = -1;
+
+		for(int i = 0; i < videos.size(); i++) {
+			if(isDubTitle(videos.get(i).getTitle()) == wantDub) {
+				first = i;
+				break;
+			}
+		}
+
+		if(first < 0) return 0;
+
 		try {
 			var manager = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
 			var caps = manager.getNetworkCapabilities(manager.getActiveNetwork());
-			if(caps == null) return 0;
+			if(caps == null) return first;
 
 			var kbps = caps.getLinkDownstreamBandwidthKbps();
-			if(kbps <= 0) return 0;
+			if(kbps <= 0) return first;
 
-			for(int i = 0; i < videos.size(); i++) {
+			for(int i = first; i < videos.size(); i++) {
+				if(isDubTitle(videos.get(i).getTitle()) != wantDub) continue;
+
 				var height = heightOf(videos.get(i).getTitle());
 				var needed = height >= 2160 ? 16000 : height >= 1440 ? 9000 : height >= 1080 ? 4500 : height >= 720 ? 2500 : height >= 480 ? 1200 : 0;
-				var isSub = videos.get(i).getTitle() != null && videos.get(i).getTitle().endsWith("Sub");
-
-				// Keep the audio of the best choice, only step down in resolution
-				if(isSub == (videos.get(0).getTitle() != null && videos.get(0).getTitle().endsWith("Sub")) && kbps >= needed) return i;
+				if(kbps >= needed) return i;
 			}
 		} catch(Exception ignored) {}
 
-		return 0;
+		return first;
 	}
 
 	private boolean skipRequested;

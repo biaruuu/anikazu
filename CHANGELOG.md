@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0
+
+- Audio choice: servers are labelled "Japanese + English Sub" or "English Dub"; the quality menu has best-of shortcuts for each and remembers your choice
+- English subtitles are picked automatically, subbed streams stay first
+- New direct Anikoto server (with MegaPlay decoding) that works even when the Anivault server is asleep
+
 ## 1.12.2
 
 - Fix crash "trying to use a recycled bitmap" on the home hero while scrolling

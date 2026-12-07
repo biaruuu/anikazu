@@ -401,6 +401,18 @@ public class PlayerActivityController {
 
 		var items = new LinkedHashMap<PopupItem, CatalogVideo>();
 
+		// Audio shortcuts first: the best server of each audio, remembered as the viewer's choice
+		CatalogVideo bestSub = null, bestDub = null;
+
+		for(var video : videos) {
+			if(PlayerActivity.isDubTitle(video.getTitle())) {
+				if(bestDub == null) bestDub = video;
+			} else if(bestSub == null) bestSub = video;
+		}
+
+		if(bestSub != null) items.put(new PopupItem().setTitle("Japanese audio \u2022 English subtitles (best)"), bestSub);
+		if(bestDub != null) items.put(new PopupItem().setTitle("English audio \u2022 Dub (best)"), bestDub);
+
 		for(var video : videos) {
 			items.put(new PopupItem().setTitle(video.getTitle()), video);
 		}
@@ -426,6 +438,7 @@ public class PlayerActivityController {
 
 			return new PopupItemHolder(binding, item -> {
 				var video = Objects.requireNonNull(items.get(item));
+				activity.setAudioPreference(PlayerActivity.isDubTitle(video.getTitle()) ? "dub" : "sub");
 				activity.playVideo(video);
 				didSelectedVideo.set(true);
 				dialog.get().dismiss();

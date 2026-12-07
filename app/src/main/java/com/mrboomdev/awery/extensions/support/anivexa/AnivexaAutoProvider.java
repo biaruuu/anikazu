@@ -405,7 +405,7 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 						: candidate.source.getTitle();
 				var title = base
 						+ (candidate.height > 0 ? " • " + candidate.height + "p" : "")
-						+ " • " + ("sub".equals(candidate.audio) ? "Sub" : "Dub");
+						+ " • " + ("sub".equals(candidate.audio) ? "Japanese • English Sub" : "English Dub");
 
 				var video = new CatalogVideo(title, stream.url(), headers.toString(),
 						new ArrayList<>(subtitlesByAudio.getOrDefault(candidate.audio, List.of())));
