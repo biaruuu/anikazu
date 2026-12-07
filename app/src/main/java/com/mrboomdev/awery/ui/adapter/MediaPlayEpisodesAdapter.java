@@ -148,6 +148,9 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 		var binding = ItemListEpisodeBinding.inflate(inflater, parent, false);
 		var holder = new ViewHolder(binding);
 
+		binding.download.setOnClickListener(v ->
+				com.mrboomdev.awery.util.Toasts.info(v.getContext(), "Download is coming soon"));
+
 		binding.options.setOnClickListener(v -> {
 			long progress = Objects.requireNonNullElse(
 					progresses.get(holder.getItem()), 0L);
@@ -156,10 +159,10 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 					0, com.google.android.material.R.style.Widget_Material3_PopupMenu), v);
 
 			menu.getMenu().add(0, 0, 0, progress != 0
-					? "Remove from watched" : "Mark as watched");
+					? "Remove from Watched" : "Mark as Watched");
+			menu.getMenu().add(0, 3, 1, "Share");
 
 //			menu.getMenu().add(0, 2, 0, "Download");
-//			menu.getMenu().add(0, 3, 0, "Share");
 //			menu.getMenu().add(0, 4, 0, "Hide");
 
 			menu.setOnMenuItemClickListener(item -> switch(item.getItemId()) {
@@ -181,7 +184,10 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 				}
 
 				case 2 -> throw new UnimplementedException("Download not implemented");
-				case 3 -> throw new UnimplementedException("Share not implemented");
+				case 3 -> {
+					if(media != null) MediaUtils.shareMedia(v.getContext(), media);
+					yield true;
+				}
 				case 4 -> throw new UnimplementedException("Hide not implemented");
 				default -> throw new IllegalStateException("Unexpected value: " + item.getItemId());
 			});
@@ -234,12 +240,19 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 		public void bind(@NonNull CatalogEpisode item) {
 			this.item = item;
 
-			binding.title.setText(item.getTitle());
-			binding.badgeNumber.setText("E" + (int) item.getNumber());
+			// "1. A Single Man and a Little Girl Meet"
+			var name = item.getTitle() == null ? "" : item.getTitle().trim();
+			var number = String.valueOf((int) item.getNumber());
+			binding.title.setText(name.matches("^\\d+[.:)\\s-].*") ? name : number + ". " + (name.isEmpty() ? "Episode " + number : name));
+			binding.badgeNumber.setText("E" + number);
 			updateProgress();
 
+			// The length goes on the thumbnail, the date stays under the title
+			var duration = item.getMeta() != null ? item.getMeta().trim() : "";
+			binding.badgeDuration.setText(duration);
+			binding.badgeDuration.setVisibility(duration.isEmpty() ? View.GONE : View.VISIBLE);
+
 			var meta = new StringBuilder();
-			if(item.getMeta() != null && !item.getMeta().isBlank()) meta.append(item.getMeta());
 
 			if(item.getReleaseDate() > 0) {
 				var calendar = Calendar.getInstance();

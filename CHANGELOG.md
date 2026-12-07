@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0
+
+- Details page redesigned like Crunchyroll: full-bleed artwork with the logo, centered format/genres and star rating, My List and Share row, centered synopsis, Episodes / More Like This tabs
+- Sticky top bar that fills in with the title when you scroll, and a sticky "Start Watching" bar with the list button
+- New episode rows: 16:9 thumbnail with duration badge, numbered titles, download and menu buttons
+- Sort sheet ("Sort by: Oldest / Newest")
+- New episode watch page (opens when you tap an episode): artwork with play, series and episode title, description, Next Episode and All Episodes
+- Fix a possible recycled-bitmap crash with the anime logo
+
 ## 1.14.0
 
 - Theme: episode cards, dividers and thumbnails follow every colour theme (light, dark and the custom palettes)

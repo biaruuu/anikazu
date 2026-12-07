@@ -21,6 +21,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -124,12 +125,29 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 	@Override
 	public void onEpisodeSelected(@NonNull CatalogEpisode episode, @NonNull ArrayList<CatalogEpisode> episodes) {
-		PlayerActivity.selectSource(selectedSource);
+		startPlayback(requireContext(), media, selectedSource, episode, episodes);
+	}
 
-		var intent = new Intent(requireContext(), PlayerActivity.class);
+	/** Opens the episode's page (artwork, details, the next episode), the player starts from there. */
+	private void openEpisodePage(@NonNull CatalogEpisode episode, @NonNull ArrayList<CatalogEpisode> episodes) {
+		com.mrboomdev.awery.ui.activity.EpisodeActivity.open(requireContext(), media, selectedSource, episode, episodes);
+	}
+
+	/** Starts the player and remembers the episode in the Library. */
+	public static void startPlayback(
+			@NonNull android.content.Context context,
+			@NonNull CatalogMedia media,
+			ExtensionProvider source,
+			@NonNull CatalogEpisode episode,
+			@NonNull ArrayList<CatalogEpisode> episodes
+	) {
+		PlayerActivity.selectSource(source);
+
+		var intent = new Intent(context, PlayerActivity.class);
 		intent.putExtra("episode", episode);
 		intent.putParcelableArrayListExtra("episodes", episodes);
-		startActivity(intent);
+		if(!(context instanceof android.app.Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+		context.startActivity(intent);
 
 		new Thread(() -> {
 			var dao = getDatabase().getMediaProgressDao();
@@ -137,7 +155,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			var progress = dao.get(media.globalId);
 			if(progress == null) progress = new CatalogMediaProgress(media.globalId);
 
-			progress.lastWatchSource = selectedSource.getId();
+			if(source != null) progress.lastWatchSource = source.getId();
 			progress.lastEpisode = episode.getNumber();
 
 			// Anything you start watching shows up in the Library, otherwise it would stay empty unless a list was picked by hand
@@ -419,14 +437,129 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		setMedia(media);
 	}
 
+	private TextView topTitle;
+	private com.google.android.material.button.MaterialButton barPlay, barBookmark;
+
+	/** Top bar that fills in as the artwork scrolls away, the close and menu buttons and the bottom bar. */
+	private void setupChrome(@NonNull View root, @NonNull LinearLayoutManager layoutManager) {
+		topTitle = root.findViewById(R.id.top_title);
+		barPlay = root.findViewById(R.id.bar_play);
+		barBookmark = root.findViewById(R.id.bar_bookmark);
+
+		var topBackground = root.findViewById(R.id.top_bar_background);
+		var bottomBar = root.findViewById(R.id.bottom_bar);
+
+		bottomBar.setBackground(new android.graphics.drawable.GradientDrawable(
+				android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+				new int[]{ 0x00000000, com.mrboomdev.awery.app.AweryApp.resolveAttrColor(requireContext(), android.R.attr.colorBackground) & 0x00FFFFFF | 0xEE000000,
+						com.mrboomdev.awery.app.AweryApp.resolveAttrColor(requireContext(), android.R.attr.colorBackground) }));
+
+		root.findViewById(R.id.top_close).setOnClickListener(v -> requireActivity().finish());
+
+		root.findViewById(R.id.top_more).setOnClickListener(v -> {
+			var menu = new PopupMenu(v.getContext(), v);
+			menu.getMenu().add(0, 0, 0, "Share");
+			menu.getMenu().add(0, 1, 1, "Seasons");
+
+			menu.setOnMenuItemClickListener(item -> {
+				if(media == null) return true;
+
+				if(item.getItemId() == 0) MediaUtils.shareMedia(requireContext(), media);
+				else {
+					var id = media.getId("anilist");
+					if(id != null) com.mrboomdev.awery.ui.activity.SeasonsActivity.launch(requireContext(), Integer.parseInt(id));
+				}
+
+				return true;
+			});
+
+			menu.show();
+		});
+
+		recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
+			@Override
+			public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+				var first = layoutManager.findViewByPosition(0);
+				var heroHeight = Math.max(1, dpPx(300));
+				var offset = first == null ? Integer.MAX_VALUE : -first.getTop();
+				var fraction = Math.max(0f, Math.min(1f, (offset - heroHeight * .5f) / (heroHeight * .5f)));
+
+				topBackground.setAlpha(fraction);
+				topTitle.setAlpha(fraction);
+			}
+		});
+	}
+
+	/** The visible "Start Watching" button mirrors the (hidden) one the loading code updates. */
+	private void bindBottomBar(@NonNull LayoutWatchVariantsBinding binding) {
+		if(barPlay == null) return;
+
+		binding.playFirst.addTextChangedListener(new android.text.TextWatcher() {
+			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+			@Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+			@Override
+			public void afterTextChanged(android.text.Editable s) {
+				barPlay.setText(s);
+				barPlay.setEnabled(binding.playFirst.isEnabled());
+			}
+		});
+
+		barPlay.setOnClickListener(v -> binding.playFirst.performClick());
+		barBookmark.setOnClickListener(v -> binding.actionBookmark.performClick());
+	}
+
+	/** "Sort by: Oldest / Newest", the current one in the accent colour. */
+	private void showSortSheet() {
+		var context = requireContext();
+		var sheet = new com.google.android.material.bottomsheet.BottomSheetDialog(context);
+		var column = new android.widget.LinearLayout(context);
+		column.setOrientation(android.widget.LinearLayout.VERTICAL);
+		column.setPadding(0, dpPx(16), 0, dpPx(24));
+
+		var header = new TextView(context);
+		header.setText("Sort by:");
+		header.setGravity(android.view.Gravity.CENTER);
+		header.setTextSize(16);
+		header.setPadding(0, 0, 0, dpPx(8));
+		header.setTextColor(com.mrboomdev.awery.app.AweryApp.resolveAttrColor(context, android.R.attr.textColorSecondary));
+		column.addView(header);
+
+		for(var ascending : new boolean[]{ true, false }) {
+			var row = new TextView(context);
+			row.setText(ascending ? "Oldest" : "Newest");
+			row.setGravity(android.view.Gravity.CENTER);
+			row.setTextSize(22);
+			row.setPadding(0, dpPx(18), 0, dpPx(18));
+			row.setTextColor(ascending == episodesAscending
+					? com.mrboomdev.awery.app.AweryApp.resolveAttrColor(context, androidx.appcompat.R.attr.colorPrimary)
+					: com.mrboomdev.awery.app.AweryApp.resolveAttrColor(context, android.R.attr.textColorPrimary));
+
+			row.setOnClickListener(v -> {
+				episodesAscending = ascending;
+				episodesAdapter.setAscending(ascending);
+				if(shownEpisodes != null && !onSimilarTab) episodesAdapter.setItems(media, shownEpisodes);
+				sheet.dismiss();
+			});
+
+			column.addView(row);
+		}
+
+		sheet.setContentView(column);
+		sheet.show();
+	}
+
 	/** The bookmark is filled while the title is in one of the lists. */
 	private void refreshBookmark(@NonNull LayoutWatchVariantsBinding binding) {
 		if(media == null) return;
 
 		MediaUtils.loadBookmarkState(media, saved -> {
 			if(!isAdded()) return;
-			binding.actionBookmark.setIcon(androidx.core.content.ContextCompat.getDrawable(requireContext(),
-					saved ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark_outlined));
+			var icon = androidx.core.content.ContextCompat.getDrawable(requireContext(),
+					saved ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark_outlined);
+
+			binding.actionBookmark.setIcon(icon);
+			if(barBookmark != null) barBookmark.setIcon(icon);
 		});
 	}
 
@@ -441,17 +574,21 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			runOnUiThread(() -> {
 				if(!isAdded()) return;
 
-				Glide.with(binding.heroLogo).load(url).into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>() {
-					@Override
-					public void onResourceReady(@NonNull android.graphics.drawable.Drawable resource, @Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> transition) {
-						binding.heroLogo.setImageDrawable(resource);
-						binding.heroLogo.setVisibility(View.VISIBLE);
-						binding.watchTitle.setVisibility(View.GONE);
-					}
+				Glide.with(binding.heroLogo).load(url)
+						.listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+							@Override
+							public boolean onLoadFailed(@Nullable com.bumptech.glide.load.engine.GlideException e, Object model, @NonNull com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
+								return false;
+							}
 
-					@Override
-					public void onLoadCleared(@Nullable android.graphics.drawable.Drawable placeholder) {}
-				});
+							@Override
+							public boolean onResourceReady(@NonNull android.graphics.drawable.Drawable resource, @NonNull Object model, com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, @NonNull com.bumptech.glide.load.DataSource dataSource, boolean isFirstResource) {
+								binding.heroLogo.setVisibility(View.VISIBLE);
+								binding.watchTitle.setVisibility(View.GONE);
+								return false;
+							}
+						})
+						.into(binding.heroLogo);
 			});
 		}, "details-logo").start();
 	}
@@ -461,6 +598,8 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		if(media == null) return;
 
 		binding.watchTitle.setText(media.getTitle());
+		if(topTitle != null) topTitle.setText(media.getTitle());
+		bindBottomBar(binding);
 
 		// ---- Hero: poster first, the trailer fades in over it when it starts ----
 		var metrics = getResources().getDisplayMetrics();
@@ -482,9 +621,14 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		binding.heroBack.setOnClickListener(v -> requireActivity().finish());
 
 		if(media.averageScore != null) {
-			binding.heroRating.setText(String.format(java.util.Locale.US, "%.1f", media.averageScore));
+			var stars = Math.max(0f, Math.min(5f, media.averageScore / 2f));
+			binding.heroStars.setRating(stars);
+			binding.heroStars.setVisibility(View.VISIBLE);
+			binding.heroRating.setText(String.format(java.util.Locale.US, "Average: %.1f", stars));
+			binding.heroRating.setVisibility(View.VISIBLE);
 		} else {
 			binding.heroRating.setVisibility(View.GONE);
+			binding.heroStars.setVisibility(View.GONE);
 		}
 
 		var format = new StringBuilder(media.type == CatalogMedia.MediaType.MOVIE ? "Movie" : "TV");
@@ -500,13 +644,13 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			default -> "";
 		};
 
-		binding.heroStatus.setText(status);
+		binding.heroStatus.setText("\u2022 " + status);
 		binding.heroStatus.setVisibility(status.isEmpty() ? View.GONE : View.VISIBLE);
 
 		var genres = media.genres != null && !media.genres.isEmpty()
-				? String.join(" · ", media.genres.subList(0, Math.min(3, media.genres.size()))) : "";
+				? String.join(", ", media.genres.subList(0, Math.min(3, media.genres.size()))) : "";
 
-		binding.watchTagline.setText(genres);
+		binding.watchTagline.setText("\u2022 " + genres);
 		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
 
 		loadLogo(binding);
@@ -525,13 +669,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		setupTabs(binding);
 
 
-		binding.episodesSort.setOnClickListener(v -> {
-			episodesAscending = !episodesAscending;
-			binding.episodesSort.setText(episodesAscending ? "Oldest" : "Newest");
-
-			episodesAdapter.setAscending(episodesAscending);
-			if(shownEpisodes != null) episodesAdapter.setItems(media, shownEpisodes);
-		});
+		binding.episodesSort.setOnClickListener(v -> showSortSheet());
 
 		// ---- Synopsis ----
 		if(media.description == null || media.description.isBlank()) {
@@ -543,7 +681,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			View.OnClickListener toggle = v -> {
 				var expanded = binding.watchDescription.getMaxLines() > 3;
 				binding.watchDescription.setMaxLines(expanded ? 3 : 100);
-				binding.descriptionMore.setText(expanded ? "More" : "Less");
+				binding.descriptionMore.setText(expanded ? "More Details" : "Less");
 			};
 
 			binding.watchDescription.setOnClickListener(toggle);
@@ -943,7 +1081,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 							shownEpisodes = list;
 							var first = list.get(0);
 							binding.playFirst.setEnabled(true);
-							binding.playFirst.setText("Watch episode " + (int) first.getNumber());
+							binding.playFirst.setText("Start Watching E" + (int) first.getNumber());
 
 							// "Continue watching E5" when something was already started
 							new Thread(() -> {
@@ -955,7 +1093,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 									for(var candidate : list) {
 										if(candidate.getNumber() != number) continue;
 
-										binding.playFirst.setText("Continue watching E" + number);
+										binding.playFirst.setText("Continue Watching E" + number);
 										binding.playFirst.setOnClickListener(v -> onEpisodeSelected(candidate, list));
 										break;
 									}
@@ -1135,7 +1273,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 				LayoutLoadingBinding.inflate(inflater, parent, false), VIEW_TYPE_ERROR);
 
 		episodesAdapter = new MediaPlayEpisodesAdapter();
-		episodesAdapter.setOnEpisodeSelectedListener(this);
+		episodesAdapter.setOnEpisodeSelectedListener(this::openEpisodePage);
 
 		var config = new ConcatAdapter.Config.Builder()
 				.setStableIdMode(ConcatAdapter.Config.StableIdMode.ISOLATED_STABLE_IDS)
@@ -1145,22 +1283,28 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		concatAdapter = new ConcatAdapter(config,
 				variantsAdapter, episodesAdapter, placeholderAdapter);
 
-		recycler = new RecyclerView(inflater.getContext());
+		var root = inflater.inflate(R.layout.fragment_media_details, container, false);
+		recycler = root.findViewById(R.id.details_recycler);
 		recycler.setLayoutManager(layoutManager);
 		recycler.setAdapter(concatAdapter);
-
 		recycler.setClipToPadding(false);
-		setBottomPadding(recycler, dpPx(12));
 
-		ViewUtil.setOnApplyUiInsetsListener(recycler, insets -> {
+		setupChrome(root, layoutManager);
+
+		ViewUtil.setOnApplyUiInsetsListener(root, insets -> {
 			topInset = insets.top;
-			recycler.setPadding(recycler.getPaddingLeft(), 0, recycler.getPaddingRight(), insets.bottom + dpPx(16));
-			recycler.setClipToPadding(false);
-			variantsAdapter.getBinding(b -> ViewUtil.setTopMargin(b.heroBack, insets.top + dpPx(12)));
-			variantsAdapter.getBinding(b -> ViewUtil.setTopMargin(b.heroMute, insets.top + dpPx(12)));
+			var bar = root.findViewById(R.id.bottom_bar);
+			bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), insets.bottom + dpPx(12));
+			bar.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+
+			recycler.setPadding(recycler.getPaddingLeft(), 0, recycler.getPaddingRight(), insets.bottom + dpPx(110));
+			ViewUtil.setTopMargin(root.findViewById(R.id.top_bar_content), insets.top);
+			var barBg = root.findViewById(R.id.top_bar_background);
+			barBg.getLayoutParams().height = insets.top + dpPx(56);
+			barBg.requestLayout();
 			setRightPadding(recycler, insets.right);
 		}, container);
 
-		return recycler;
+		return root;
 	}
 }
