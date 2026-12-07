@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.2
+
+- Fix crash "trying to use a recycled bitmap" on the home hero while scrolling
+
 ## 1.12.1
 
 - Fix crash when opening More Like This / switching tabs

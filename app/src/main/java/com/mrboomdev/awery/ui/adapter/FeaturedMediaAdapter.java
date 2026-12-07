@@ -359,18 +359,11 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 					? (item.poster.extraLarge != null ? item.poster.extraLarge : item.poster.large)
 					: item.banner;
 
-			Glide.with(binding.getRoot())
+			// Straight into the ImageView so Glide owns the bitmap lifetime (no recycled bitmap while drawing)
+			Glide.with(binding.banner)
 					.load(artwork != null ? artwork : item.banner)
-					.into(new CustomTarget<Drawable>() {
-						@Override
-						public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-							if(item != PagerViewHolder.this.item) return;
-							binding.banner.setImageDrawable(resource);
-						}
-
-						@Override
-						public void onLoadCleared(@Nullable Drawable placeholder) {}
-					});
+					.override(1080, 1350)
+					.into(binding.banner);
 
 			// Swap in a sharper picture (TMDB, up to 1920 pixels) once it has loaded. The cover is shown meanwhile
 			new Thread(() -> {
@@ -380,21 +373,9 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 				runOnUiThread(() -> {
 					if(item != PagerViewHolder.this.item) return;
 
-					Glide.with(binding.getRoot()).load(url).override(1080, 1350).into(new CustomTarget<Drawable>() {
-						@Override
-						public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-							if(item != PagerViewHolder.this.item) return;
-
-							var old = binding.banner.getDrawable();
-							binding.banner.setImageDrawable(old == null ? resource
-									: new android.graphics.drawable.TransitionDrawable(new Drawable[]{ old, resource }));
-
-							if(binding.banner.getDrawable() instanceof android.graphics.drawable.TransitionDrawable fade) fade.startTransition(400);
-						}
-
-						@Override
-						public void onLoadCleared(@Nullable Drawable placeholder) {}
-					});
+					Glide.with(binding.banner).load(url).override(1080, 1350)
+							.transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(400))
+							.into(binding.banner);
 				});
 			}, "hero-art").start();
 
