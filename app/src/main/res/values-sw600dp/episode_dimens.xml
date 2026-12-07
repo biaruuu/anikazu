@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="episode_thumb_width">220dp</dimen>
+    <dimen name="episode_thumb_height">124dp</dimen>
+    <dimen name="similar_min_column">150dp</dimen>
+</resources>

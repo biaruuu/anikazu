@@ -13,9 +13,9 @@
 
     <androidx.cardview.widget.CardView
         android:id="@+id/bannerWrapper"
-        android:layout_width="150dp"
-        android:layout_height="84dp"
-        app:cardBackgroundColor="#22000000"
+        android:layout_width="@dimen/episode_thumb_width"
+        android:layout_height="@dimen/episode_thumb_height"
+        app:cardBackgroundColor="?attr/colorSurfaceVariant"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
         app:layout_constraintTop_toTopOf="parent"

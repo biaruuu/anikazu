@@ -740,7 +740,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 						return;
 					}
 
-					binding.similarList.setLayoutManager(new GridLayoutManager(requireContext(), 3));
+					var columnWidth = getResources().getDimension(com.mrboomdev.awery.R.dimen.similar_min_column);
+					var columns = Math.max(3, (int) (getResources().getDisplayMetrics().widthPixels / columnWidth));
+					binding.similarList.setLayoutManager(new GridLayoutManager(requireContext(), columns));
 					binding.similarList.setAdapter(new SimilarAdapter(items));
 				});
 			} catch(Exception e) {
@@ -798,7 +800,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			var name = (android.widget.TextView) holder.itemView.findViewById(android.R.id.text1);
 
 			// 2:3 poster, sized from the real column width once laid out
-			var width = (getResources().getDisplayMetrics().widthPixels - dpPx(20)) / 3 - dpPx(12);
+			var columnWidth = getResources().getDimension(com.mrboomdev.awery.R.dimen.similar_min_column);
+			var columns = Math.max(3, (int) (getResources().getDisplayMetrics().widthPixels / columnWidth));
+			var width = (getResources().getDisplayMetrics().widthPixels - dpPx(20)) / columns - dpPx(12);
 			poster.getLayoutParams().height = (int) (width * 1.5f);
 
 			name.setText(item.title());

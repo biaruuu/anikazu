@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0
+
+- Theme: episode cards, dividers and thumbnails follow every colour theme (light, dark and the custom palettes)
+- Responsive: episode thumbnails and the More Like This grid scale on large phones and tablets
+
 ## 1.13.1
 
 - Fix doubled subtitles on AnimePahe (its streams are hard-subbed, so no extra subtitle file is added to them)
