@@ -243,6 +243,68 @@
         android:textColor="?attr/colorOnSurface"
         android:textStyle="bold" />
 
+
+    <!-- Episodes | More Like This -->
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/details_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        app:tabGravity="start"
+        app:tabIndicatorColor="?attr/colorPrimary"
+        app:tabMode="scrollable"
+        app:tabSelectedTextColor="?android:textColorPrimary"
+        app:tabTextAppearance="@style/TextAppearance.Material3.TitleSmall"
+        app:tabTextColor="?android:textColorSecondary" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutlineVariant" />
+
+    <LinearLayout
+        android:id="@+id/episodes_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Opens the page with every season, OVA and movie -->
+        <LinearLayout
+            android:id="@+id/season_row"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_round_arrow_drop_down_24"
+                app:tint="?android:textColorPrimary" />
+
+            <TextView
+                android:id="@+id/season_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/poppins_semi_bold"
+                android:lines="1"
+                android:text="Season 1"
+                android:textColor="?android:textColorPrimary"
+                android:textSize="18sp" />
+
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/colorOutlineVariant" />
+
     <com.google.android.flexbox.FlexboxLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -332,28 +394,46 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/episodes_sort"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingHorizontal="8dp"
+            android:text="Oldest"
+            android:textColor="?android:textColorPrimary"
+            app:icon="@drawable/ic_round_sort_24"
+            app:iconPadding="8dp"
+            app:iconTint="?android:textColorPrimary" />
 
         <TextView
             android:id="@+id/searchStatus"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:fontFamily="@font/poppins_semi_bold"
             android:text="Episodes"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="20sp" />
+            android:textColor="?android:textColorSecondary"
+            android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/episodes_sort"
-            style="@style/Widget.Material3.Button.TonalButton"
+            android:id="@+id/download_all"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Oldest"
-            app:icon="@drawable/ic_round_sort_24"
-            app:iconGravity="end" />
+            android:minWidth="0dp"
+            android:paddingHorizontal="8dp"
+            android:text="Download All"
+            android:textColor="?android:textColorPrimary"
+            app:icon="@drawable/ic_round_download_24"
+            app:iconGravity="end"
+            app:iconPadding="10dp"
+            app:iconTint="?android:textColorPrimary" />
 
     </LinearLayout>
 
@@ -415,5 +495,18 @@
         </LinearLayout>
 
     </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- More Like This -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/similar_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:nestedScrollingEnabled="false"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="12dp"
+        android:visibility="gone" />
 
 </LinearLayout>

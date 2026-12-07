@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.0
+
+- Home hero: auto-slides every 5 seconds with a white countdown bar that fills on the active dash, HD backdrops
+- Details: Episodes / More Like This tabs, Seasons page listing every season, OVA, special and movie, HD hero, Download All (coming soon)
+- Toast notifications (watchlist add/remove, opening seasons, errors)
+- Settings: removed Extensions and Reader
+
 ## 1.11.0-Beta
 
 ### Faster

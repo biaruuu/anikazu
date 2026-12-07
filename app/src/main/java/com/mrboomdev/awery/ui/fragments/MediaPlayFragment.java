@@ -468,6 +468,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 				? (int) (metrics.heightPixels * .75f) : (int) Math.min(metrics.heightPixels * .56f, dpPx(520));
 
 		Glide.with(binding.heroImage).load(media.getBestPoster()).into(binding.heroImage);
+		loadHdHero(binding);
 
 		var scrimColor = com.mrboomdev.awery.app.AweryApp.resolveAttrColor(requireContext(),
 				com.google.android.material.R.attr.colorSurface);
@@ -517,6 +518,11 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 				() -> refreshBookmark(binding)));
 		refreshBookmark(binding);
 		binding.actionShare.setOnClickListener(v -> MediaUtils.shareMedia(requireContext(), media));
+
+		binding.downloadAll.setOnClickListener(v ->
+				com.mrboomdev.awery.util.Toasts.info(requireContext(), "Download is coming soon"));
+
+		setupTabs(binding);
 
 
 		binding.episodesSort.setOnClickListener(v -> {
@@ -664,59 +670,207 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		trailerRequested = false;
 	}
 
-	private boolean seasonsRequested;
+	private boolean seasonsRequested, onSimilarTab, similarRequested;
 
-	/** A season picker, built from AniList prequel/sequel links. Picking one opens that season's watch page. */
+	/** Crossfades a clean TMDB backdrop over the AniList cover when one exists (1920px wide). */
+	private void loadHdHero(@NonNull LayoutWatchVariantsBinding binding) {
+		var appContext = requireContext().getApplicationContext();
+		var titles = new ArrayList<String>();
+		if(media.titles != null) titles.addAll(media.titles);
+		if(titles.isEmpty() && media.getTitle() != null) titles.add(media.getTitle());
+
+		new Thread(() -> {
+			var url = com.mrboomdev.awery.extensions.support.anivexa.TitleLogo.backdrop(appContext, titles);
+			if(url == null) return;
+
+			runOnUiThread(() -> {
+				if(!isAdded()) return;
+
+				Glide.with(binding.heroImage).load(url)
+						.placeholder(binding.heroImage.getDrawable())
+						.transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(400))
+						.into(binding.heroImage);
+			});
+		}, "details-hd-hero").start();
+	}
+
+	private void setupTabs(@NonNull LayoutWatchVariantsBinding binding) {
+		if(binding.detailsTabs.getTabCount() > 0) return;
+
+		binding.detailsTabs.addTab(binding.detailsTabs.newTab().setText("Episodes"));
+		binding.detailsTabs.addTab(binding.detailsTabs.newTab().setText("More Like This"));
+
+		binding.detailsTabs.addOnTabSelectedListener(new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
+			@Override
+			public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) {
+				onSimilarTab = tab.getPosition() == 1;
+				binding.episodesHeader.setVisibility(onSimilarTab ? View.GONE : View.VISIBLE);
+				binding.similarList.setVisibility(onSimilarTab ? View.VISIBLE : View.GONE);
+
+				if(onSimilarTab) {
+					episodesAdapter.setItems(media, Collections.emptyList());
+					loadSimilar(binding);
+				} else if(shownEpisodes != null) {
+					episodesAdapter.setItems(media, shownEpisodes);
+				}
+			}
+
+			@Override public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab tab) {}
+			@Override public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) {}
+		});
+	}
+
+	private void loadSimilar(@NonNull LayoutWatchVariantsBinding binding) {
+		var anilistId = media != null ? media.getId("anilist") : null;
+		if(anilistId == null || similarRequested) return;
+		similarRequested = true;
+
+		var appContext = requireContext().getApplicationContext();
+
+		new Thread(() -> {
+			try {
+				var items = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.loadSimilar(appContext, Integer.parseInt(anilistId));
+
+				runOnUiThread(() -> {
+					if(!isAdded()) return;
+
+					if(items.isEmpty()) {
+						similarRequested = false;
+						com.mrboomdev.awery.util.Toasts.info(requireContext(), "No similar titles found");
+						return;
+					}
+
+					binding.similarList.setLayoutManager(new GridLayoutManager(requireContext(), 3));
+					binding.similarList.setAdapter(new SimilarAdapter(items));
+				});
+			} catch(Exception e) {
+				Log.e(TAG, "Failed to load similar titles", e);
+
+				runOnUiThread(() -> {
+					similarRequested = false;
+					if(isAdded()) com.mrboomdev.awery.util.Toasts.error(requireContext(), "Couldn't load similar titles");
+				});
+			}
+		}, "Watch-similar").start();
+	}
+
+	private final class SimilarAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+		private final List<com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.Season> items;
+
+		SimilarAdapter(List<com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.Season> items) {
+			this.items = items;
+		}
+
+		@NonNull
+		@Override
+		public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+			var column = new android.widget.LinearLayout(parent.getContext());
+			column.setOrientation(android.widget.LinearLayout.VERTICAL);
+			column.setPadding(dpPx(6), dpPx(6), dpPx(6), dpPx(10));
+
+			var poster = new ImageView(parent.getContext());
+			poster.setId(android.R.id.icon);
+			poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+			poster.setBackgroundColor(0x22808080);
+			column.addView(poster, new android.widget.LinearLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT, 0));
+
+			var name = new android.widget.TextView(parent.getContext());
+			name.setId(android.R.id.text1);
+			name.setMaxLines(2);
+			name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+			name.setTextSize(12);
+			name.setPadding(0, dpPx(6), 0, 0);
+			name.setTextColor(com.mrboomdev.awery.app.AweryApp.resolveAttrColor(parent.getContext(), android.R.attr.textColorPrimary));
+			column.addView(name, new android.widget.LinearLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+			column.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+					ViewGroup.LayoutParams.WRAP_CONTENT));
+
+			return new RecyclerView.ViewHolder(column) {};
+		}
+
+		@Override
+		public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+			var item = items.get(position);
+			var poster = (ImageView) holder.itemView.findViewById(android.R.id.icon);
+			var name = (android.widget.TextView) holder.itemView.findViewById(android.R.id.text1);
+
+			// 2:3 poster, sized from the real column width once laid out
+			var width = (getResources().getDisplayMetrics().widthPixels - dpPx(20)) / 3 - dpPx(12);
+			poster.getLayoutParams().height = (int) (width * 1.5f);
+
+			name.setText(item.title());
+			Glide.with(poster).load(item.cover()).into(poster);
+
+			holder.itemView.setOnClickListener(v -> {
+				com.mrboomdev.awery.util.Toasts.info(requireContext(), "Opening " + item.title() + "…");
+				var appContext = requireContext().getApplicationContext();
+
+				new Thread(() -> {
+					try {
+						var target = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.loadMedia(appContext, item.id());
+						runOnUiThread(() -> {
+							if(isAdded()) MediaUtils.launchMediaActivity(requireContext(), target, MediaUtils.ACTION_WATCH);
+						});
+					} catch(Exception e) {
+						runOnUiThread(() -> {
+							if(isAdded()) com.mrboomdev.awery.util.Toasts.error(requireContext(), "Couldn't open that title");
+						});
+					}
+				}, "similar-open").start();
+			});
+		}
+
+		@Override
+		public int getItemCount() {
+			return items.size();
+		}
+	}
+
+	/** Shows which season is open and sends the viewer to the page with every season, OVA and movie. */
 	private void loadSeasons(@NonNull LayoutWatchVariantsBinding binding) {
 		var anilistId = media != null ? media.getId("anilist") : null;
 		if(anilistId == null || seasonsRequested) return;
 		seasonsRequested = true;
 
 		var appContext = requireContext().getApplicationContext();
+		var currentId = Integer.parseInt(anilistId);
+
+		binding.seasonRow.setOnClickListener(v ->
+				com.mrboomdev.awery.ui.activity.SeasonsActivity.launch(requireContext(), currentId));
 
 		new Thread(() -> {
 			try {
-				var currentId = Integer.parseInt(anilistId);
 				var seasons = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.load(appContext, currentId);
-				if(seasons.size() <= 1) return;
 
-				var labels = new ArrayList<String>();
-				String currentLabel = null;
+				var label = "Season 1";
 				int number = 0;
 
 				for(var season : seasons) {
-					var isMovie = "MOVIE".equals(season.format());
-					if(!isMovie) number++;
+					var format = season.format() == null ? "" : season.format();
+					var special = format.equals("MOVIE") || format.equals("OVA")
+							|| format.equals("SPECIAL") || format.equals("ONA");
 
-					var label = (isMovie ? "Movie" : "Season " + number) + " • " + season.title();
-					labels.add(label);
-					if(season.id() == currentId) currentLabel = label;
+					var current = "Season " + (special ? number : ++number);
+
+					if(season.id() == currentId) {
+						label = switch(format) {
+							case "MOVIE" -> "Movie";
+							case "OVA" -> "SP: OVA";
+							case "SPECIAL" -> "SP: Special";
+							case "ONA" -> "SP: ONA";
+							default -> current;
+						};
+
+						break;
+					}
 				}
 
-				var selected = currentLabel;
-
+				var finalLabel = label;
 				runOnUiThread(() -> {
-					if(!isAdded()) return;
-
-					binding.seasonDropdown.setAdapter(new android.widget.ArrayAdapter<>(
-							requireContext(), android.R.layout.simple_list_item_1, labels));
-					binding.seasonDropdown.setText(selected, false);
-					binding.seasonWrapper.setVisibility(View.VISIBLE);
-
-					binding.seasonDropdown.setOnItemClickListener((parent, v, position, id) -> {
-						var season = seasons.get(position);
-						if(season.id() == currentId) return;
-						binding.seasonDropdown.setText(selected, false);
-
-						new Thread(() -> {
-							try {
-								var target = com.mrboomdev.awery.extensions.support.anivexa.SeasonsApi.loadMedia(appContext, season.id());
-								runOnUiThread(() -> MediaUtils.launchMediaActivity(requireContext(), target, MediaUtils.ACTION_WATCH));
-							} catch(Exception e) {
-								runOnUiThread(() -> toast("Failed to open the season", 1));
-							}
-						}).start();
-					});
+					if(isAdded()) binding.seasonLabel.setText(finalLabel);
 				});
 			} catch(Exception e) {
 				Log.e(TAG, "Failed to load seasons", e);
@@ -810,7 +964,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 					placeholderAdapter.setEnabled(false);
 
 					episodesAdapter.setAscending(episodesAscending);
-					episodesAdapter.setItems(media, finalEpisodes);
+					episodesAdapter.setItems(media, onSimilarTab ? Collections.emptyList() : finalEpisodes);
 				});
 			}
 

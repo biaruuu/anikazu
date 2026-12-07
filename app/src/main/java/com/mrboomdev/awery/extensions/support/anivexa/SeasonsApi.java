@@ -65,8 +65,8 @@ public final class SeasonsApi {
 				var id = media.optInt("id");
 				var format = media.isNull("format") ? "" : media.optString("format");
 
-				if(id == startId || format.equals("TV") || format.equals("TV_SHORT")
-						|| format.equals("ONA") || format.equals("MOVIE")) {
+				if(id == startId || format.equals("TV") || format.equals("TV_SHORT") || format.equals("ONA")
+						|| format.equals("MOVIE") || format.equals("OVA") || format.equals("SPECIAL")) {
 					shown.put(id, toSeason(media, format));
 				}
 
@@ -81,7 +81,9 @@ public final class SeasonsApi {
 					var type = edge.optString("relationType");
 					var nodeId = node.optInt("id");
 
-					if(("PREQUEL".equals(type) || "SEQUEL".equals(type)) && seen.size() < MAX_ENTRIES && seen.add(nodeId)) {
+					// Seasons, but also the OVAs, specials and movies that are told next to them
+					if(("PREQUEL".equals(type) || "SEQUEL".equals(type) || "SIDE_STORY".equals(type) || "PARENT".equals(type))
+							&& seen.size() < MAX_ENTRIES && seen.add(nodeId)) {
 						next.add(nodeId);
 					}
 				}
@@ -100,6 +102,39 @@ public final class SeasonsApi {
 
 		synchronized(cache) {
 			cache.put(startId, list);
+		}
+
+		return list;
+	}
+
+	/** Titles people also liked, best rated first. For the "More Like This" tab. */
+	@NonNull
+	public static List<Season> loadSimilar(Context context, int id) throws Exception {
+		var data = post(context, "query { m: Media(id: " + id + ", type: ANIME) { recommendations(sort: RATING_DESC, perPage: 30) {"
+				+ " nodes { mediaRecommendation { id format status episodes title { romaji english }"
+				+ " coverImage { extraLarge large } startDate { year month day } } } } } }");
+
+		var media = data != null ? data.optJSONObject("m") : null;
+		var recommendations = media != null ? media.optJSONObject("recommendations") : null;
+		var nodes = recommendations != null ? recommendations.optJSONArray("nodes") : null;
+		var list = new ArrayList<Season>();
+
+		for(int i = 0; nodes != null && i < nodes.length(); i++) {
+			var node = nodes.optJSONObject(i);
+			var item = node != null ? node.optJSONObject("mediaRecommendation") : null;
+			if(item == null) continue;
+
+			var format = item.isNull("format") ? "" : item.optString("format");
+			var season = toSeason(item, format);
+			var cover = item.optJSONObject("coverImage");
+
+			// The big cover, these are shown as posters
+			if(cover != null && !cover.isNull("extraLarge")) {
+				season = new Season(season.id(), season.title(), cover.optString("extraLarge"), season.format(),
+						season.episodes(), season.sortKey(), season.status());
+			}
+
+			list.add(season);
 		}
 
 		return list;

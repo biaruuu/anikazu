@@ -329,6 +329,21 @@ public class MediaUtils {
 							progressDao.insert(progress);
 							LibraryFragment.notifyDataChanged();
 							if(onSaved != null) AweryLifecycle.runOnUiThread(onSaved);
+
+							// Tell what happened, one list by name, several by count
+							var names = new java.util.ArrayList<String>();
+
+							for(var entry : checked.entrySet()) {
+								if(!entry.getValue()) continue;
+
+								for(var list : lists) {
+									if(list.getId().equals(entry.getKey())) names.add(list.getTitle());
+								}
+							}
+
+							if(names.isEmpty()) Toasts.info(context, "Removed from your lists");
+							else if(names.size() == 1) Toasts.success(context, "Added to " + names.get(0));
+							else Toasts.success(context, "Added to " + names.size() + " lists");
 						} catch(Exception e) {
 							AweryApp.toast("Failed to save!");
 							Log.e("MediaUtils", "Failed to save bookmark", e);

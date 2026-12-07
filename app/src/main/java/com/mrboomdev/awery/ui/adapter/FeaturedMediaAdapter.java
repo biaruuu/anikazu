@@ -45,32 +45,91 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 	private android.widget.LinearLayout dashes;
 	private int selectedPage;
 
-	/** Short bars under the buttons, the current one is filled. Like a streaming service hero. */
+	private static final long SLIDE_MS = 5_000;
+	private androidx.viewpager2.widget.ViewPager2 pager;
+	private android.animation.ValueAnimator countdown;
+	private boolean dragging;
+
+	private static android.graphics.drawable.GradientDrawable bar(float radius, int color) {
+		var shape = new android.graphics.drawable.GradientDrawable();
+		shape.setCornerRadius(radius);
+		shape.setColor(color);
+		return shape;
+	}
+
+	/**
+	 * Short bars under the buttons. The current one fills up over five seconds, then the hero slides on.
+	 * Dragging the hero pauses it. Colours come from the theme.
+	 */
 	private void updateDashes() {
 		if(dashes == null) return;
 		var context = dashes.getContext();
 		var density = context.getResources().getDisplayMetrics().density;
 		var count = Math.min(items.size(), 8);
+		var base = com.google.android.material.color.MaterialColors.getColor(dashes,
+				com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
 
 		if(dashes.getChildCount() != count) {
 			dashes.removeAllViews();
 
 			for(int i = 0; i < count; i++) {
-				var dash = new View(context);
+				var holder = new android.widget.FrameLayout(context);
+				holder.setBackground(bar(4 * density, (base & 0x00FFFFFF) | 0x55000000));
+
+				var fill = new View(context);
+				fill.setBackground(bar(4 * density, base));
+				fill.setPivotX(0);
+				fill.setScaleX(0);
+				holder.addView(fill, new android.widget.FrameLayout.LayoutParams(
+						ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
 				var params = new android.widget.LinearLayout.LayoutParams((int) (28 * density), (int) (4 * density));
 				params.setMarginEnd((int) (6 * density));
-				dashes.addView(dash, params);
+				dashes.addView(holder, params);
 			}
 		}
 
 		for(int i = 0; i < count; i++) {
-			var shape = new android.graphics.drawable.GradientDrawable();
-			shape.setCornerRadius(4 * density);
-			var base = com.google.android.material.color.MaterialColors.getColor(dashes,
-					com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
-			shape.setColor(i == selectedPage ? base : (base & 0x00FFFFFF) | 0x55000000);
-			dashes.getChildAt(i).setBackground(shape);
+			var fill = ((ViewGroup) dashes.getChildAt(i)).getChildAt(0);
+			fill.setScaleX(0);
 		}
+
+		restartCountdown();
+	}
+
+	private void restartCountdown() {
+		if(countdown != null) {
+			countdown.removeAllListeners();
+			countdown.cancel();
+			countdown = null;
+		}
+
+		if(dashes == null || pager == null) return;
+		var count = Math.min(items.size(), 8);
+		if(count < 2 || selectedPage >= count || dragging) return;
+
+		var fill = ((ViewGroup) dashes.getChildAt(selectedPage)).getChildAt(0);
+		fill.setScaleX(0);
+
+		countdown = android.animation.ValueAnimator.ofFloat(0f, 1f);
+		countdown.setDuration(SLIDE_MS);
+		countdown.setInterpolator(new android.view.animation.LinearInterpolator());
+		countdown.addUpdateListener(animation -> fill.setScaleX((float) animation.getAnimatedValue()));
+
+		countdown.addListener(new android.animation.AnimatorListenerAdapter() {
+			@Override
+			public void onAnimationEnd(android.animation.Animator animation) {
+				// Not on screen (another tab, a screen on top): wait, don't slide where nobody looks
+				if(dashes == null || pager == null || !dashes.isShown()) {
+					if(dashes != null) dashes.postDelayed(FeaturedMediaAdapter.this::restartCountdown, 1000);
+					return;
+				}
+
+				pager.setCurrentItem((selectedPage + 1) % count, true);
+			}
+		});
+
+		countdown.start();
 	}
 
 	public LayoutHeaderMainBinding getHeader() {
@@ -107,11 +166,40 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		}, parent);
 
 		this.dashes = binding.dashes;
+		this.pager = binding.pager;
+
 		binding.pager.registerOnPageChangeCallback(new androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
 			@Override
 			public void onPageSelected(int position) {
 				selectedPage = position;
 				updateDashes();
+			}
+
+			@Override
+			public void onPageScrollStateChanged(int state) {
+				// Holding or dragging the hero pauses the countdown, letting go starts it again
+				if(state == androidx.viewpager2.widget.ViewPager2.SCROLL_STATE_DRAGGING) {
+					dragging = true;
+					restartCountdown();
+				} else if(state == androidx.viewpager2.widget.ViewPager2.SCROLL_STATE_IDLE && dragging) {
+					dragging = false;
+					restartCountdown();
+				}
+			}
+		});
+
+		binding.dashes.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+			@Override
+			public void onViewAttachedToWindow(@NonNull View v) {
+				restartCountdown();
+			}
+
+			@Override
+			public void onViewDetachedFromWindow(@NonNull View v) {
+				if(countdown != null) {
+					countdown.removeAllListeners();
+					countdown.cancel();
+				}
 			}
 		});
 
@@ -283,6 +371,32 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 						@Override
 						public void onLoadCleared(@Nullable Drawable placeholder) {}
 					});
+
+			// Swap in a sharper picture (TMDB, up to 1920 pixels) once it has loaded. The cover is shown meanwhile
+			new Thread(() -> {
+				var url = com.mrboomdev.awery.extensions.support.anivexa.TitleLogo.backdrop(binding.getRoot().getContext(), item.titles);
+				if(url == null) return;
+
+				runOnUiThread(() -> {
+					if(item != PagerViewHolder.this.item) return;
+
+					Glide.with(binding.getRoot()).load(url).into(new CustomTarget<Drawable>() {
+						@Override
+						public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
+							if(item != PagerViewHolder.this.item) return;
+
+							var old = binding.banner.getDrawable();
+							binding.banner.setImageDrawable(old == null ? resource
+									: new android.graphics.drawable.TransitionDrawable(new Drawable[]{ old, resource }));
+
+							if(binding.banner.getDrawable() instanceof android.graphics.drawable.TransitionDrawable fade) fade.startTransition(400);
+						}
+
+						@Override
+						public void onLoadCleared(@Nullable Drawable placeholder) {}
+					});
+				});
+			}, "hero-art").start();
 
 			// The anime's own logo instead of plain text, when there is one
 			binding.logo.setVisibility(View.GONE);

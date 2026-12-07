@@ -1,215 +1,414 @@
 {
-	"key": "settings", "type": "screen", "title": "settings",
-	"items": [
-		{
-			"key": "theme", "type": "screen",
-			"title": "theme", "icon": "ic_round_palette_24",
-			"items": [
-				{
-					"key": "use_material_you", "type": "boolean", "restart": true,
-					"title": "use_material_you", "icon": "ic_round_auto_awesome_24",
-					"description": "material_you_description",
-					"show_if": "material_you"
-				}, {
-					"key": "dark_theme", "type": "boolean", "restart": true, "boolean_value": true,
-					"title": "dark_theme", "icon": "ic_sharp_dark_mode",
-					"description": "dark_theme_description"
-				}, {
-					"key": "amoled", "type": "boolean", "restart": true,
-					"title": "amoled", "icon": "ic_round_brightness_medium_24",
-					"description": "amoled_theme_description"
-				}, {
-					"key": "use_source_theme", "type": "boolean",
-					"title": "use_unique_theme_for_each_item", "icon": "ic_round_movie_filter_24",
-					"show_if": "never"
-				}, {
-					"key": "pallet", "type": "select", "restart": true, "string_value": "MONOCHROME",
-					"title": "color_palette", "icon": "ic_round_palette_24", "description": "${VALUE_TITLE}",
-					"items": [
-						{ "key": "MONOCHROME", "title": "monochrome" },
-						{ "key": "RED", "title": "red" },
-						{ "key": "PINK", "title": "pink" },
-						{ "key": "PURPLE", "title": "purple" },
-						{ "key": "BLUE", "title": "blue" },
-						{ "key": "GREEN", "title": "green" }
-					]
-				}
-			]
-		}, {
-			"key": "ui", "type": "screen",
-			"title": "ui", "icon": "ic_round_amp_stories_24",
-			"items": [
-				{
-					"key": "language", "type": "select",
-					"title": "app_language", "icon": "ic_language",
-					"behaviour": "languages", "show_if": "debug"
-				}, {
-					"key": "default_tab", "type": "select", "string_value": "MAIN",
-					"description": "default_tab_description",
-					"title": "startUpTab", "icon": "ic_round_home_24",
-					"items": [
-						{ "key": "MAIN", "title": "Anime" },
-						{ "key": "LIBRARY", "title": "Library" }
-					]
-				}, {
-					"key": "media_columns_land", "type": "int", "from": 0,
-					"title": "Media columns count at Landscape", "description": "0 is for auto"
-				}, {
-					"key": "media_columns_port", "type": "int", "from": 0,
-					"title": "Media columns count at Portrait", "description": "0 is for auto"
-				}, {
-					"key": "episodes", "type": "screen", "show_if": "never",
-					"title": "Episodes list",
-					"items": [
-						{
-							"key": "mode", "type": "select", "string_value": "LIST",
-							"title": "View mode", "description": "${VALUE_TITLE}",
-							"items": [
-								{ "key": "LIST", "title": "List" },
-								{ "key": "GRID", "title": "Grid" }
-							]
-						}
-					]
-				}
-			]
-		}, {
-			"key": "content", "type": "screen",
-			"title": "content", "icon": "ic_round_grid_view_24",
-			"items": [
-				{
-					"key": "hide_library_entries", "type": "boolean",
-					"title": "hide_library_entries", "icon": "ic_collections_bookmark_filled",
-					"description": "hide_library_entries_description"
-				}, {
-					"key": "global_excluded_tags", "type": "multiselect",
-					"title": "global_excluded_tags", "icon": "ic_round_block_24",
-					"description": "global_tags_exclusion_description",
-					"behaviour": "excluded_tags"
-				}, {
-					"key": "adult_content_mode", "type": "select", "string_value": "DISABLED",
-					"title": "adult_content", "description": "${VALUE_TITLE}", "icon": "ic_round_report",
-					"items": [
-						{ "key": "DISABLED", "title": "disabled" },
-						{ "key": "ENABLED", "title": "enabled" },
-						{ "key": "ONLY", "title": "show_only_it" }
-					]
-				}
-			]
-		}, {
-			"key": "extensions", "type": "screen",
-			"title": "extensions", "icon": "ic_extension", "icon_size": 0.88,
-			"items": [
-				{
-					"key": "aweryjs", "type": "screen",
-					"title": "AweryJS", "icon": "logo_aweryjs", "tint_icon": false, "icon_size": 1.2,
-					"description": "Watch Movies, TV with Tracking and Comments!",
-					"behaviour": "extensions_aweryjs"
-				}, {
-					"key": "aniyomi", "type": "screen",
-					"title": "Aniyomi", "icon": "logo_aniyomi", "tint_icon": false, "icon_size": 1.2,
-					"description": "It seems there is only Anime here?",
-					"behaviour": "extensions_aniyomi"
-				}
-			]
-		}, {
-			"key": "player", "type": "screen",
-			"title": "player", "icon": "ic_round_video_settings_24",
-			"items": [
-				{
-					"key": "subtitles", "type": "screen", "show_if": "never",
-					"title": "subtitles", "icon": "ic_subtitles_filled",
-					"items": [
-						{
-							"key": "size", "type": "int", "title": "subtitles_size",
-							"from": 2, "to": 100, "int_value": 14
-						}, {
-							"key": "back_opacity", "type": "int", "title": "subtitles_back_opacity",
-							"from": 0, "to": 100, "int_value": 85
-						}
-					]
-				},{
-					"key": "double_tap_seek_length", "type": "select_int", "int_value": "10",
-					"title": "double_tap_seek", "icon": "ic_round_touch_app_24",
-					"description": "${VALUE_TITLE}",
-					"items": [
-						{ "key": "0", "title": "disabled" },
-						{ "key": "3", "title": "3s" },
-						{ "key": "5", "title": "5s" },
-						{ "key": "10", "title": "10s" },
-						{ "key": "15", "title": "15s" },
-						{ "key": "30", "title": "30s" },
-						{ "key": "60", "title": "60s" },
-						{ "key": "120", "title": "120s" }
-					]
-				}, {
-					"key": "big_seek_length", "type": "select_int", "int_value": "60",
-					"title": "quick_rewind", "icon": "outline_fast_forward_24",
-					"description": "${VALUE_TITLE}",
-					"items": [
-						{ "key": "0", "title": "disabled" },
-						{ "key": "30", "title": "30s" },
-						{ "key": "45", "title": "45s" },
-						{ "key": "60", "title": "1m" },
-						{ "key": "120", "title": "2m" },
-						{ "key": "180", "title": "3m" },
-						{ "key": "240", "title": "4m" }
-					]
-				}, {
-					"key": "gestures", "type": "select", "string_value": "VOLUME_BRIGHTNESS",
-					"title": "gesture_mode", "icon": "ic_round_swipe_vertical_24",
-					"description": "${VALUE_TITLE}",
-					"items": [
-						{ "key": "VOLUME_BRIGHTNESS", "title": "volume_and_brightness" },
-						{ "key": "DISABLED", "title": "disabled" }
-					]
-				}, {
-					"key": "default_video_quality", "type": "select",  "int_value": 5,
-					"title": "default_video_quality", "show_if": "never",
-					"items": [
-						{ "key": "select", "title": "always_ask_video_quality" },
-						{ "key": "144", "title": "144p" },
-						{ "key": "240", "title": "240p" },
-						{ "key": "360", "title": "360p" },
-						{ "key": "480", "title": "480p" },
-						{ "key": "720", "title": "720p" },
-						{ "key": "1080", "title": "1080p" },
-						{ "key": "1440", "title": "1440p" },
-						{ "key": "2160", "title": "2160p" }
-					]
-				}, {
-					"key": "dim_screen", "type": "boolean", "boolean_value": true,
-					"title": "Dim screen", "icon": "ic_round_brightness_4_24",
-					"description": "After clicking on the screen, black overlay will be shown on top of the video."
-				}
-			]
-		}, {
-			"key": "reader", "type": "screen",
-			"title": "reader", "icon": "ic_round_reader_settings",
-			"items": [
-				{
-					"key": "bruh", "type": "boolean",
-					"title": "Sorry bro, but you currently can't read those chinese comics.",
-					"description": "Come here later..."
-				}
-			]
-		}, {
-			"key": "advanced", "type": "screen",
-			"title": "advanced", "icon": "ic_settings_outlined",
-			"items": [
-				{
-					"key": "log_network", "type": "boolean", "restart": true,
-					"title": "Verbose network logging"
-				}, {
-					"key": "try_crash_native", "type": "action",
-					"title": "Try Native Crash"
-				}, {
-					"key": "try_crash_java", "type": "action",
-					"title": "Try Java Crash"
-				}, {
-					"key": "try_crash_anr", "type": "action",
-					"title": "Try ANR Crash"
-				}
-			]
-		}
-	]
+  "key": "settings",
+  "type": "screen",
+  "title": "settings",
+  "items": [
+    {
+      "key": "theme",
+      "type": "screen",
+      "title": "theme",
+      "icon": "ic_round_palette_24",
+      "items": [
+        {
+          "key": "use_material_you",
+          "type": "boolean",
+          "restart": true,
+          "title": "use_material_you",
+          "icon": "ic_round_auto_awesome_24",
+          "description": "material_you_description",
+          "show_if": "material_you"
+        },
+        {
+          "key": "dark_theme",
+          "type": "boolean",
+          "restart": true,
+          "boolean_value": true,
+          "title": "dark_theme",
+          "icon": "ic_sharp_dark_mode",
+          "description": "dark_theme_description"
+        },
+        {
+          "key": "amoled",
+          "type": "boolean",
+          "restart": true,
+          "title": "amoled",
+          "icon": "ic_round_brightness_medium_24",
+          "description": "amoled_theme_description"
+        },
+        {
+          "key": "use_source_theme",
+          "type": "boolean",
+          "title": "use_unique_theme_for_each_item",
+          "icon": "ic_round_movie_filter_24",
+          "show_if": "never"
+        },
+        {
+          "key": "pallet",
+          "type": "select",
+          "restart": true,
+          "string_value": "MONOCHROME",
+          "title": "color_palette",
+          "icon": "ic_round_palette_24",
+          "description": "${VALUE_TITLE}",
+          "items": [
+            {
+              "key": "MONOCHROME",
+              "title": "monochrome"
+            },
+            {
+              "key": "RED",
+              "title": "red"
+            },
+            {
+              "key": "PINK",
+              "title": "pink"
+            },
+            {
+              "key": "PURPLE",
+              "title": "purple"
+            },
+            {
+              "key": "BLUE",
+              "title": "blue"
+            },
+            {
+              "key": "GREEN",
+              "title": "green"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ui",
+      "type": "screen",
+      "title": "ui",
+      "icon": "ic_round_amp_stories_24",
+      "items": [
+        {
+          "key": "language",
+          "type": "select",
+          "title": "app_language",
+          "icon": "ic_language",
+          "behaviour": "languages",
+          "show_if": "debug"
+        },
+        {
+          "key": "default_tab",
+          "type": "select",
+          "string_value": "MAIN",
+          "description": "default_tab_description",
+          "title": "startUpTab",
+          "icon": "ic_round_home_24",
+          "items": [
+            {
+              "key": "MAIN",
+              "title": "Anime"
+            },
+            {
+              "key": "LIBRARY",
+              "title": "Library"
+            }
+          ]
+        },
+        {
+          "key": "media_columns_land",
+          "type": "int",
+          "from": 0,
+          "title": "Media columns count at Landscape",
+          "description": "0 is for auto"
+        },
+        {
+          "key": "media_columns_port",
+          "type": "int",
+          "from": 0,
+          "title": "Media columns count at Portrait",
+          "description": "0 is for auto"
+        },
+        {
+          "key": "episodes",
+          "type": "screen",
+          "show_if": "never",
+          "title": "Episodes list",
+          "items": [
+            {
+              "key": "mode",
+              "type": "select",
+              "string_value": "LIST",
+              "title": "View mode",
+              "description": "${VALUE_TITLE}",
+              "items": [
+                {
+                  "key": "LIST",
+                  "title": "List"
+                },
+                {
+                  "key": "GRID",
+                  "title": "Grid"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "content",
+      "type": "screen",
+      "title": "content",
+      "icon": "ic_round_grid_view_24",
+      "items": [
+        {
+          "key": "hide_library_entries",
+          "type": "boolean",
+          "title": "hide_library_entries",
+          "icon": "ic_collections_bookmark_filled",
+          "description": "hide_library_entries_description"
+        },
+        {
+          "key": "global_excluded_tags",
+          "type": "multiselect",
+          "title": "global_excluded_tags",
+          "icon": "ic_round_block_24",
+          "description": "global_tags_exclusion_description",
+          "behaviour": "excluded_tags"
+        },
+        {
+          "key": "adult_content_mode",
+          "type": "select",
+          "string_value": "DISABLED",
+          "title": "adult_content",
+          "description": "${VALUE_TITLE}",
+          "icon": "ic_round_report",
+          "items": [
+            {
+              "key": "DISABLED",
+              "title": "disabled"
+            },
+            {
+              "key": "ENABLED",
+              "title": "enabled"
+            },
+            {
+              "key": "ONLY",
+              "title": "show_only_it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "player",
+      "type": "screen",
+      "title": "player",
+      "icon": "ic_round_video_settings_24",
+      "items": [
+        {
+          "key": "subtitles",
+          "type": "screen",
+          "show_if": "never",
+          "title": "subtitles",
+          "icon": "ic_subtitles_filled",
+          "items": [
+            {
+              "key": "size",
+              "type": "int",
+              "title": "subtitles_size",
+              "from": 2,
+              "to": 100,
+              "int_value": 14
+            },
+            {
+              "key": "back_opacity",
+              "type": "int",
+              "title": "subtitles_back_opacity",
+              "from": 0,
+              "to": 100,
+              "int_value": 85
+            }
+          ]
+        },
+        {
+          "key": "double_tap_seek_length",
+          "type": "select_int",
+          "int_value": "10",
+          "title": "double_tap_seek",
+          "icon": "ic_round_touch_app_24",
+          "description": "${VALUE_TITLE}",
+          "items": [
+            {
+              "key": "0",
+              "title": "disabled"
+            },
+            {
+              "key": "3",
+              "title": "3s"
+            },
+            {
+              "key": "5",
+              "title": "5s"
+            },
+            {
+              "key": "10",
+              "title": "10s"
+            },
+            {
+              "key": "15",
+              "title": "15s"
+            },
+            {
+              "key": "30",
+              "title": "30s"
+            },
+            {
+              "key": "60",
+              "title": "60s"
+            },
+            {
+              "key": "120",
+              "title": "120s"
+            }
+          ]
+        },
+        {
+          "key": "big_seek_length",
+          "type": "select_int",
+          "int_value": "60",
+          "title": "quick_rewind",
+          "icon": "outline_fast_forward_24",
+          "description": "${VALUE_TITLE}",
+          "items": [
+            {
+              "key": "0",
+              "title": "disabled"
+            },
+            {
+              "key": "30",
+              "title": "30s"
+            },
+            {
+              "key": "45",
+              "title": "45s"
+            },
+            {
+              "key": "60",
+              "title": "1m"
+            },
+            {
+              "key": "120",
+              "title": "2m"
+            },
+            {
+              "key": "180",
+              "title": "3m"
+            },
+            {
+              "key": "240",
+              "title": "4m"
+            }
+          ]
+        },
+        {
+          "key": "gestures",
+          "type": "select",
+          "string_value": "VOLUME_BRIGHTNESS",
+          "title": "gesture_mode",
+          "icon": "ic_round_swipe_vertical_24",
+          "description": "${VALUE_TITLE}",
+          "items": [
+            {
+              "key": "VOLUME_BRIGHTNESS",
+              "title": "volume_and_brightness"
+            },
+            {
+              "key": "DISABLED",
+              "title": "disabled"
+            }
+          ]
+        },
+        {
+          "key": "default_video_quality",
+          "type": "select",
+          "int_value": 5,
+          "title": "default_video_quality",
+          "show_if": "never",
+          "items": [
+            {
+              "key": "select",
+              "title": "always_ask_video_quality"
+            },
+            {
+              "key": "144",
+              "title": "144p"
+            },
+            {
+              "key": "240",
+              "title": "240p"
+            },
+            {
+              "key": "360",
+              "title": "360p"
+            },
+            {
+              "key": "480",
+              "title": "480p"
+            },
+            {
+              "key": "720",
+              "title": "720p"
+            },
+            {
+              "key": "1080",
+              "title": "1080p"
+            },
+            {
+              "key": "1440",
+              "title": "1440p"
+            },
+            {
+              "key": "2160",
+              "title": "2160p"
+            }
+          ]
+        },
+        {
+          "key": "dim_screen",
+          "type": "boolean",
+          "boolean_value": true,
+          "title": "Dim screen",
+          "icon": "ic_round_brightness_4_24",
+          "description": "After clicking on the screen, black overlay will be shown on top of the video."
+        }
+      ]
+    },
+    {
+      "key": "advanced",
+      "type": "screen",
+      "title": "advanced",
+      "icon": "ic_settings_outlined",
+      "items": [
+        {
+          "key": "log_network",
+          "type": "boolean",
+          "restart": true,
+          "title": "Verbose network logging"
+        },
+        {
+          "key": "try_crash_native",
+          "type": "action",
+          "title": "Try Native Crash"
+        },
+        {
+          "key": "try_crash_java",
+          "type": "action",
+          "title": "Try Java Crash"
+        },
+        {
+          "key": "try_crash_anr",
+          "type": "action",
+          "title": "Try ANR Crash"
+        }
+      ]
+    }
+  ]
 }

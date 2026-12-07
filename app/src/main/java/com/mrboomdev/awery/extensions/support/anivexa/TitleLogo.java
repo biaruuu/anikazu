@@ -24,6 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class TitleLogo {
 	private static final String TAG = "TitleLogo";
 	private static final Map<String, String> CACHE = new ConcurrentHashMap<>();
+	private static final Map<String, String[]> MATCH = new ConcurrentHashMap<>();
+	private static final Map<String, String> ART = new ConcurrentHashMap<>();
 	private static final String NONE = "";
 
 	private TitleLogo() {}
@@ -47,43 +49,10 @@ public final class TitleLogo {
 		String found = null;
 
 		try {
-			var tried = new HashSet<String>();
-			String bestType = null;
-			int bestId = 0;
-			double bestScore = 0;
+			var match = match(context, titles);
 
-			for(var title : titles.subList(0, Math.min(5, titles.size()))) {
-				if(title == null || title.isBlank() || !tried.add(base(title))) continue;
-
-				var results = new JSONObject(get(context, "/search/multi?query=" + URLEncoder.encode(title, "UTF-8")))
-						.optJSONArray("results");
-
-				for(int i = 0; results != null && i < Math.min(8, results.length()); i++) {
-					var item = results.getJSONObject(i);
-					var type = item.optString("media_type");
-					if(!type.equals("tv") && !type.equals("movie")) continue;
-
-					var score = 0.0;
-
-					// Compare against every title we know, the English one is often how TMDB names it
-					for(var wanted : titles) {
-						score = Math.max(score, similarity(wanted, item.optString("name", item.optString("title"))));
-						score = Math.max(score, similarity(wanted, item.optString("original_name", item.optString("original_title"))));
-					}
-
-					if(score > bestScore) {
-						bestScore = score;
-						bestId = item.optInt("id");
-						bestType = type;
-					}
-				}
-
-				if(bestScore >= 1) break;
-			}
-
-			// A wrong logo is worse than none, so a weak match is refused
-			if(bestId > 0 && bestScore >= .75) {
-				var images = new JSONObject(get(context, "/" + bestType + "/" + bestId + "/images?include_image_language=en,null,ja"))
+			if(match != null) {
+				var images = new JSONObject(get(context, "/" + match[0] + "/" + match[1] + "/images?include_image_language=en,null,ja"))
 						.optJSONArray("logos");
 				double best = -1;
 
@@ -103,7 +72,7 @@ public final class TitleLogo {
 				}
 			}
 
-			Log.d(TAG, "Logo for \"" + cacheKey + "\": " + found + " (match " + bestScore + ")");
+			Log.d(TAG, "Logo for \"" + cacheKey + "\": " + found);
 		} catch(Exception e) {
 			Log.w(TAG, "Failed to find a logo for \"" + cacheKey + "\"", e);
 			return null; // Not cached, tried again next time
@@ -111,6 +80,100 @@ public final class TitleLogo {
 
 		CACHE.put(cacheKey, found == null ? NONE : found);
 		return found;
+	}
+
+	/**
+	 * A clean, high resolution backdrop (no title text on it) for the hero, 1920 pixels wide. Null when TMDB has none,
+	 * then the AniList cover is used. Blocking, call it off the main thread.
+	 */
+	@Nullable
+	public static String backdrop(Context context, @Nullable List<String> titles) {
+		var key = BuildConfig.TMDB_API_KEY;
+		if(key == null || key.isBlank() || titles == null || titles.isEmpty()) return null;
+
+		var cacheKey = titles.get(0);
+		var cached = ART.get(cacheKey);
+		if(cached != null) return cached.isEmpty() ? null : cached;
+
+		String found = null;
+
+		try {
+			var match = match(context, titles);
+
+			if(match != null) {
+				var images = new JSONObject(get(context, "/" + match[0] + "/" + match[1] + "/images?include_image_language=null"))
+						.optJSONArray("backdrops");
+				double best = -1;
+
+				for(int i = 0; images != null && i < images.length(); i++) {
+					var image = images.getJSONObject(i);
+					var path = image.optString("file_path", "");
+					if(path.isEmpty() || image.optInt("width") < 1280) continue;
+
+					// Sharp first, then liked by people
+					double score = Math.min(image.optDouble("width", 0), 3840) / 3840 * 4 + image.optDouble("vote_average", 0);
+
+					if(score > best) {
+						best = score;
+						found = "https://image.tmdb.org/t/p/w1280" + path;
+					}
+				}
+
+				// A larger file than 1280px is worth it on a phone with a 1440 pixel tall screen
+				if(found != null) found = found.replace("/w1280/", "/original/");
+			}
+		} catch(Exception e) {
+			return null;
+		}
+
+		ART.put(cacheKey, found == null ? NONE : found);
+		return found;
+	}
+
+	/** {"tv" or "movie", id} of the TMDB entry that is this anime, or null. */
+	@Nullable
+	private static String[] match(Context context, List<String> titles) throws Exception {
+		var cacheKey = titles.get(0);
+		var known = MATCH.get(cacheKey);
+		if(known != null) return known.length == 0 ? null : known;
+
+		var tried = new HashSet<String>();
+		String bestType = null;
+		int bestId = 0;
+		double bestScore = 0;
+
+		for(var title : titles.subList(0, Math.min(5, titles.size()))) {
+			if(title == null || title.isBlank() || !tried.add(base(title))) continue;
+
+			var results = new JSONObject(get(context, "/search/multi?query=" + URLEncoder.encode(title, "UTF-8")))
+					.optJSONArray("results");
+
+			for(int i = 0; results != null && i < Math.min(8, results.length()); i++) {
+				var item = results.getJSONObject(i);
+				var type = item.optString("media_type");
+				if(!type.equals("tv") && !type.equals("movie")) continue;
+
+				var score = 0.0;
+
+				for(var wanted : titles) {
+					score = Math.max(score, similarity(wanted, item.optString("name", item.optString("title"))));
+					score = Math.max(score, similarity(wanted, item.optString("original_name", item.optString("original_title"))));
+				}
+
+				if(score > bestScore) {
+					bestScore = score;
+					bestId = item.optInt("id");
+					bestType = type;
+				}
+			}
+
+			if(bestScore >= 1) break;
+		}
+
+		// A wrong picture is worse than none, so a weak match is refused
+		var result = bestId > 0 && bestScore >= .75 ? new String[]{ bestType, String.valueOf(bestId) } : new String[0];
+		MATCH.put(cacheKey, result);
+		return result.length == 0 ? null : result;
 	}
 
 	/** Lower case words with the season markers cut off, "Edgerunners 2nd Season" becomes "edgerunners". */
