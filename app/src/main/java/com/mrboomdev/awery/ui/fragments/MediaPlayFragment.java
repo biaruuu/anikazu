@@ -687,7 +687,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 				if(!isAdded()) return;
 
 				Glide.with(binding.heroImage).load(url)
-						.placeholder(binding.heroImage.getDrawable())
+						.override(1080, 1350).placeholder(binding.heroImage.getDrawable())
 						.transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(400))
 						.into(binding.heroImage);
 			});
@@ -939,7 +939,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 							shownEpisodes = list;
 							var first = list.get(0);
 							binding.playFirst.setEnabled(true);
-							binding.playFirst.setText("Watch episode " + first.getNumber());
+							binding.playFirst.setText("Watch episode " + (int) first.getNumber());
 
 							// "Continue watching E5" when something was already started
 							new Thread(() -> {

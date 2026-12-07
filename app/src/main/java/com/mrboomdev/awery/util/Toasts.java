@@ -54,7 +54,9 @@ public final class Toasts {
 			var background = new GradientDrawable();
 			background.setColor(0xFFFFFFFF);
 			background.setCornerRadius(6 * density);
+			view.setBackgroundTintList(null);
 			view.setBackground(background);
+			view.setAlpha(1f);
 			view.setPadding(0, 0, 0, 0);
 
 			var message = (TextView) view.findViewById(com.google.android.material.R.id.snackbar_text);

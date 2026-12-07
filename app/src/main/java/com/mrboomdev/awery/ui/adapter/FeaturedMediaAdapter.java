@@ -380,7 +380,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 				runOnUiThread(() -> {
 					if(item != PagerViewHolder.this.item) return;
 
-					Glide.with(binding.getRoot()).load(url).into(new CustomTarget<Drawable>() {
+					Glide.with(binding.getRoot()).load(url).override(1080, 1350).into(new CustomTarget<Drawable>() {
 						@Override
 						public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
 							if(item != PagerViewHolder.this.item) return;

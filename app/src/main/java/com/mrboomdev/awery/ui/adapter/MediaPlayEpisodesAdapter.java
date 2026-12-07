@@ -76,6 +76,9 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 				? java.util.Comparator.comparingDouble(CatalogEpisode::getNumber)
 				: java.util.Comparator.comparingDouble(CatalogEpisode::getNumber).reversed());
 
+		// Tell RecyclerView right away, otherwise it lays out against the old count
+		notifyDataSetChanged();
+
 		new Thread(() -> {
 			var progressDao = getDatabase().getMediaProgressDao();
 			var progress = progressDao.get(media.globalId);
@@ -108,13 +111,10 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 
 	@Override
 	public long getItemId(int position) {
+		if(items == null || position < 0 || position >= items.size()) return RecyclerView.NO_ID;
+
 		var id = ids.get(items.get(position));
-
-		if(id == null) {
-			throw new IllegalStateException("Id for item not found: " + position);
-		}
-
-		return id;
+		return id == null ? RecyclerView.NO_ID : id;
 	}
 
 	private void changeWatchedState(

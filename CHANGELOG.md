@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.1
+
+- Fix crash when opening More Like This / switching tabs
+- Toast is now a solid white card with dark text (was unreadable)
+- Lighter HD hero images to reduce lag
+- Episode button shows 'Watch episode 1' instead of 1.0
+
 ## 1.12.0
 
 - Home hero: auto-slides every 5 seconds with a white countdown bar that fills on the active dash, HD backdrops
