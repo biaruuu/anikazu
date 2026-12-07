@@ -407,8 +407,9 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 						+ (candidate.height > 0 ? " • " + candidate.height + "p" : "")
 						+ " • " + ("sub".equals(candidate.audio) ? "Japanese • English Sub" : "English Dub");
 
+				// Hard-subbed streams already have the English text burned into the picture, adding more would double it
 				var video = new CatalogVideo(title, stream.url(), headers.toString(),
-						new ArrayList<>(subtitlesByAudio.getOrDefault(candidate.audio, List.of())));
+						isHardsub(candidate) ? new ArrayList<>() : new ArrayList<>(subtitlesByAudio.getOrDefault(candidate.audio, List.of())));
 
 				video.setMimeType(candidate.hls ? "application/x-mpegURL" : null);
 				videos.add(video);
@@ -512,7 +513,7 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 			Map<String, String> headers = Map.of();
 
 			for(var candidate : candidates) {
-				if(!audio.equals(candidate.audio)) continue;
+				if(!audio.equals(candidate.audio) || isHardsub(candidate)) continue;
 				if(headers.isEmpty()) headers = candidate.stream.headers();
 
 				for(var subtitle : candidate.stream.subtitles()) {
@@ -539,6 +540,12 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 		}
 
 		return result;
+	}
+
+	/** AnimePahe's subbed streams come with the English subtitles already burned into the video. */
+	private static boolean isHardsub(@NonNull Candidate candidate) {
+		return "sub".equals(candidate.audio) && candidate.stream.title() != null
+				&& candidate.stream.title().toLowerCase(java.util.Locale.ROOT).startsWith("animepahe");
 	}
 
 	static boolean isEnglish(@Nullable String title) {

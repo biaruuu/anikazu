@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.1
+
+- Fix doubled subtitles on AnimePahe (its streams are hard-subbed, so no extra subtitle file is added to them)
+
 ## 1.13.0
 
 - Audio choice: servers are labelled "Japanese + English Sub" or "English Dub"; the quality menu has best-of shortcuts for each and remembers your choice
