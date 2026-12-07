@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.11.0-Beta
+
+### Faster
+- **Server picking:** KiroApp streams are no longer probed a second time, the wait for better servers shrinks to 1s once a
+  1080p stream is in (3s otherwise), and the Anivault server is woken up as soon as the app starts.
+- **Prefetch:** when the episode list opens, the streams of the episode you'll most likely play (where you left off, or episode 1)
+  are looked up in the background, so pressing play finds them ready. Duplicate lookups are merged.
+- **Episodes:** the details no longer wait for the slowest metadata source (TMDB gets 3.5s, the rest 6s).
+- **Rust core** (`rust-core/`, built by CI with cargo-ndk): stream ranking and the season check run natively. Every call has a Java
+  fallback, so a build without the library works the same. The real speed-ups are the network ones above, the Rust part is a small CPU saving.
+
+### Fixed / changed
+- **Hero:** no dark top any more, the artwork stays bright and only fades into the page colour at the bottom. Works on every theme
+  (text, badge, buttons, dashes and the bookmark outline use the theme's colours).
+- **Rating shows a star** next to the score.
+- **Bookmark is filled** while the title is in one of your lists (home hero and details page).
+- **Details page revamp:** the same Crunchyroll-style layout as the home hero: full-bleed art, title logo (or bold title), star rating,
+  description, a wide **Watch episode 1 / Continue watching E#** button with square Bookmark and Share buttons. Sizes scale with the screen.
+
 ## 1.10.2-Beta
 
 ### Fixed

@@ -47,7 +47,7 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 	private static final String URL_PREFIX = "auto";
 	private static final Pattern HEIGHT = Pattern.compile("(\\d{3,4})\\s*p", Pattern.CASE_INSENSITIVE);
 	private static final Pattern RESOLUTION = Pattern.compile("RESOLUTION=\\d+x(\\d+)");
-	private static final long DEADLINE_MS = 32_000, GRACE_MS = 5_000;
+	private static final long DEADLINE_MS = 32_000, GRACE_MS = 3_000;
 	private static final long CACHE_MS = 4 * 60_000;
 	private static final Map<String, Cached> CACHE = new ConcurrentHashMap<>();
 
@@ -137,6 +137,14 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 					}
 
 					callback.onSuccess(listed);
+
+					// The episode that will most likely be played next: where you left off, or the first one
+					try {
+						var progress = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao().get(media.globalId);
+						int next = progress != null && progress.lastEpisode != null && progress.lastEpisode >= 1 ? (int) (float) progress.lastEpisode : 1;
+						prefetch(anilistId, Math.min(next, count));
+					} catch(Throwable ignored) {}
+
 					return;
 				}
 
@@ -260,19 +268,52 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 
 		new Thread(() -> {
 			try {
-				var videos = resolve(getAnyContext(), parts[1], Integer.parseInt(parts[2]));
+				var videos = lookup(key, getAnyContext(), parts[1], Integer.parseInt(parts[2]));
 
 				if(videos.isEmpty()) {
 					callback.onFailure(new ZeroResultsException("No playable streams", R.string.nothing_found));
 					return;
 				}
 
-				CACHE.put(key, new Cached(System.currentTimeMillis(), videos));
 				callback.onSuccess(videos);
 			} catch(Throwable t) {
-				callback.onFailure(t);
+				callback.onFailure(t instanceof java.util.concurrent.ExecutionException && t.getCause() != null ? t.getCause() : t);
 			}
 		}, "Anivexa-auto-videos").start();
+	}
+
+	private static final Map<String, java.util.concurrent.CompletableFuture<List<CatalogVideo>>> RUNNING = new ConcurrentHashMap<>();
+
+	/** One lookup per episode at a time. A click while a prefetch is running just joins it. */
+	private List<CatalogVideo> lookup(String key, Context context, String anilistId, int number) throws Exception {
+		var cached = CACHE.get(key);
+		if(cached != null && System.currentTimeMillis() - cached.time() < CACHE_MS) return cached.videos();
+
+		var mine = new java.util.concurrent.CompletableFuture<List<CatalogVideo>>();
+		var running = RUNNING.putIfAbsent(key, mine);
+
+		if(running != null) return running.get();
+
+		try {
+			var videos = resolve(context, anilistId, number);
+			if(!videos.isEmpty()) CACHE.put(key, new Cached(System.currentTimeMillis(), videos));
+			mine.complete(videos);
+			return videos;
+		} catch(Throwable t) {
+			mine.completeExceptionally(t);
+			throw t;
+		} finally {
+			RUNNING.remove(key, mine);
+		}
+	}
+
+	/** Looks streams up ahead of time, so pressing play finds them ready. Failures are ignored. */
+	private void prefetch(String anilistId, int number) {
+		new Thread(() -> {
+			try {
+				lookup(anilistId + ":" + number, getAnyContext(), anilistId, number);
+			} catch(Throwable ignored) {}
+		}, "Anivexa-prefetch").start();
 	}
 
 	private List<CatalogVideo> resolve(Context context, String anilistId, int number) throws Exception {
@@ -303,7 +344,14 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 
 						for(var stream : source.getStreams(context, info, audio, number)) {
 							var candidate = new Candidate(source, audio, stream);
-							inspect(context, candidate);
+							// KiroApp's sources were already checked when they were built, don't ask twice
+							if(source instanceof KiroSource) {
+								candidate.hls = "hls".equals(stream.type());
+								var matcher = HEIGHT.matcher(stream.title());
+								if(matcher.find()) candidate.height = Integer.parseInt(matcher.group(1));
+								candidate.latency = 800;
+							} else inspect(context, candidate);
+
 							if(candidate.height >= 0) found.add(candidate);
 						}
 
@@ -315,27 +363,31 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 			var all = new ArrayList<Candidate>();
 			var end = System.currentTimeMillis() + DEADLINE_MS;
 			boolean haveSub = false;
+			int bestSubHeight = 0;
 
 			for(int i = 0; i < tasks; i++) {
 				var left = end - System.currentTimeMillis();
 				if(left <= 0) break;
 
 				// Once something subbed works, don't keep the user waiting for slow sites
-				var future = service.poll(haveSub ? Math.min(left, GRACE_MS) : left, TimeUnit.MILLISECONDS);
+				// Once a subbed stream works, wait only a moment for better ones. A full HD one is already good enough
+				var grace = bestSubHeight >= 1080 ? 1_000L : GRACE_MS;
+				var future = service.poll(haveSub ? Math.min(left, grace) : left, TimeUnit.MILLISECONDS);
 				if(future == null) break;
 
 				try {
 					var found = future.get();
 					all.addAll(found);
-					for(var candidate : found) if("sub".equals(candidate.audio)) haveSub = true;
+					for(var candidate : found) {
+						if(!"sub".equals(candidate.audio)) continue;
+						haveSub = true;
+						bestSubHeight = Math.max(bestSubHeight, candidate.height);
+					}
 				} catch(Exception ignored) {}
 			}
 
-			// Subbed first, then by quality and measured speed
-			all.sort(Comparator
-					.comparingInt((Candidate c) -> "sub".equals(c.audio) ? 0 : 1)
-					.thenComparingInt((Candidate c) -> -tier(c.height))
-					.thenComparingDouble(c -> -score(c)));
+			// Subbed first, then the best resolution tier, then speed. The Rust core does this when it is installed
+			rank(all);
 
 			var subtitlesByAudio = collectSubtitles(context, all);
 			var videos = new ArrayList<CatalogVideo>(all.size());
@@ -366,6 +418,30 @@ public class AnivexaAutoProvider extends ExtensionProvider {
 		} finally {
 			pool.shutdownNow();
 		}
+	}
+
+	private static void rank(List<Candidate> all) {
+		var spec = new StringBuilder();
+
+		for(var c : all) {
+			if(spec.length() > 0) spec.append(';');
+			spec.append("sub".equals(c.audio) ? 0 : 1).append(',').append(c.height).append(',').append(c.latency).append(',').append(c.hls ? 1 : 0);
+		}
+
+		var order = com.mrboomdev.awery.nativecore.NativeCore.rankStreams(spec.toString(), all.size());
+
+		if(order != null) {
+			var sorted = new ArrayList<Candidate>(all.size());
+			for(var index : order) sorted.add(all.get(index));
+			all.clear();
+			all.addAll(sorted);
+			return;
+		}
+
+		all.sort(Comparator
+				.comparingInt((Candidate c) -> "sub".equals(c.audio) ? 0 : 1)
+				.thenComparingInt((Candidate c) -> -tier(c.height))
+				.thenComparingDouble(c -> -score(c)));
 	}
 
 	/** Quality always wins, speed only breaks ties between servers of the same tier. */

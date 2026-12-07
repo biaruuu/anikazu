@@ -42,6 +42,15 @@ import com.mrboomdev.awery.extensions.support.anivexa.KiroKit.Req;
 final class KiroProviders {
 	private KiroProviders() {}
 
+	/** Wakes the (free tier) Anivault server early. Best effort. */
+	static void warmUp() {
+		KiroKit.POOL.execute(() -> {
+			try(var ignored = Net.client(com.mrboomdev.awery.app.AweryLifecycle.getAnyContext(), 8).newCall(new okhttp3.Request.Builder().url(Anivault.BASE_URL + "/api/health").build()).execute()) {
+				// The request itself is the wake-up call
+			} catch(Throwable ignored) {}
+		});
+	}
+
 	static List<StreamSource> all() {
 		var list = new ArrayList<StreamSource>();
 
@@ -135,6 +144,10 @@ final class KiroProviders {
 
 			var name = siteId.replace('-', ' ').replaceAll("\\s+[0-9a-f]{4,}$", "");
 			var wanted = request.titles();
+			var native_ = wanted.stream().mapToInt(t -> com.mrboomdev.awery.nativecore.NativeCore.seasonMatch(t, siteId)).max().orElse(-1);
+
+			// The Rust core knows season markers ("2nd Season", "Part 2") exactly. Without it the title score decides alone
+			if(native_ >= 0) return native_ >= 65;
 			return KiroKit.titleScore(name, wanted) >= .6;
 		}
 

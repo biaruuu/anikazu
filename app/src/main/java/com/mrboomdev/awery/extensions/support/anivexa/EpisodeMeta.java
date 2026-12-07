@@ -49,13 +49,18 @@ final class EpisodeMeta {
 			var kitsu = pool.submit((Callable<Map<Integer, Info>>) () -> kitsu(context, media));
 			var jikan = pool.submit((Callable<Map<Integer, Info>>) () -> jikan(context, media));
 
-			var deadline = System.currentTimeMillis() + 9_000;
+			// Don't wait for the slowest source. TMDB (the best one) gets a head start of a few seconds, once it has
+			// answered, or once the fallbacks are in and it is late, the list is built from what is there
+			var deadline = System.currentTimeMillis() + 6_000;
+			var tmdbDeadline = System.currentTimeMillis() + 3_500;
 			List<Map<Integer, Info>> layers = new ArrayList<>();
+			var futures = List.of(tmdb, kitsu, jikan);
 
-			// Best source first, every later one only fills in what is still missing
-			for(var future : List.of(tmdb, kitsu, jikan)) {
+			for(int i = 0; i < futures.size(); i++) {
+				var limit = i == 0 ? tmdbDeadline : deadline;
+
 				try {
-					layers.add(future.get(Math.max(1, deadline - System.currentTimeMillis()), TimeUnit.MILLISECONDS));
+					layers.add(futures.get(i).get(Math.max(1, limit - System.currentTimeMillis()), TimeUnit.MILLISECONDS));
 				} catch(Exception ignored) {
 					layers.add(Map.of());
 				}

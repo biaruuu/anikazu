@@ -35,6 +35,9 @@ public class AnivexaManager extends ExtensionsManager {
 	private final Extension extension;
 
 	public AnivexaManager() {
+		// The Anivault server sleeps when nobody uses it, wake it up now so the first episode isn't waiting for it
+		KiroProviders.warmUp();
+
 		extension = new Extension(this, EXTENSION_ID, "Built-in sources", "1.0");
 		extension.setIsLoaded(true);
 

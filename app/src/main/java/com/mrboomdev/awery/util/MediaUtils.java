@@ -28,6 +28,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.mrboomdev.awery.R;
 import com.mrboomdev.awery.app.AweryApp;
+import com.mrboomdev.awery.app.AweryLifecycle;
 import com.mrboomdev.awery.data.db.DBCatalogList;
 import com.mrboomdev.awery.data.db.DBCatalogMedia;
 import com.mrboomdev.awery.data.settings.AwerySettings;
@@ -223,7 +224,35 @@ public class MediaUtils {
 		void onListCreated(CatalogList list);
 	}
 
+	/** Tells whether the title is in any of the user's lists. Answers on the main thread. */
+	public static void loadBookmarkState(CatalogMedia media, java.util.function.Consumer<Boolean> callback) {
+		new Thread(() -> {
+			boolean saved = false;
+
+			try {
+				var progress = AweryApp.getDatabase().getMediaProgressDao().get(media.globalId);
+
+				if(progress != null) {
+					for(var list : AweryApp.getDatabase().getListDao().getAll()) {
+						if(!HIDDEN_LISTS.contains(list.getId()) && progress.isInList(list.getId())) {
+							saved = true;
+							break;
+						}
+					}
+				}
+			} catch(Exception ignored) {}
+
+			final var result = saved;
+			AweryLifecycle.runOnUiThread(() -> callback.accept(result));
+		}, "bookmark-state").start();
+	}
+
 	public static void openMediaBookmarkMenu(Context context, CatalogMedia media) {
+		openMediaBookmarkMenu(context, media, null);
+	}
+
+	/** @param onSaved called on the main thread once the choice is stored */
+	public static void openMediaBookmarkMenu(Context context, CatalogMedia media, @androidx.annotation.Nullable Runnable onSaved) {
 		new Thread(() -> {
 			var lists = stream(AweryApp.getDatabase().getListDao().getAll())
 					.filter(item -> !HIDDEN_LISTS.contains(item.getId()))
@@ -299,6 +328,7 @@ public class MediaUtils {
 
 							progressDao.insert(progress);
 							LibraryFragment.notifyDataChanged();
+							if(onSaved != null) AweryLifecycle.runOnUiThread(onSaved);
 						} catch(Exception e) {
 							AweryApp.toast("Failed to save!");
 							Log.e("MediaUtils", "Failed to save bookmark", e);

@@ -419,6 +419,43 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		setMedia(media);
 	}
 
+	/** The bookmark is filled while the title is in one of the lists. */
+	private void refreshBookmark(@NonNull LayoutWatchVariantsBinding binding) {
+		if(media == null) return;
+
+		MediaUtils.loadBookmarkState(media, saved -> {
+			if(!isAdded()) return;
+			binding.actionBookmark.setIcon(androidx.core.content.ContextCompat.getDrawable(requireContext(),
+					saved ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark_outlined));
+		});
+	}
+
+	/** The anime's own logo in place of the plain title, when TMDB has one. */
+	private void loadLogo(@NonNull LayoutWatchVariantsBinding binding) {
+		var titles = media.titles != null ? media.titles : java.util.List.of(media.getTitle());
+
+		new Thread(() -> {
+			var url = com.mrboomdev.awery.extensions.support.anivexa.TitleLogo.find(requireContext().getApplicationContext(), titles);
+			if(url == null) return;
+
+			runOnUiThread(() -> {
+				if(!isAdded()) return;
+
+				Glide.with(binding.heroLogo).load(url).into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>() {
+					@Override
+					public void onResourceReady(@NonNull android.graphics.drawable.Drawable resource, @Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> transition) {
+						binding.heroLogo.setImageDrawable(resource);
+						binding.heroLogo.setVisibility(View.VISIBLE);
+						binding.watchTitle.setVisibility(View.GONE);
+					}
+
+					@Override
+					public void onLoadCleared(@Nullable android.graphics.drawable.Drawable placeholder) {}
+				});
+			});
+		}, "details-logo").start();
+	}
+
 	/** Title, tagline and description come from AniList, no searching is involved. */
 	private void bindHeader(@NonNull LayoutWatchVariantsBinding binding) {
 		if(media == null) return;
@@ -437,14 +474,14 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 		binding.heroScrim.setBackground(new android.graphics.drawable.GradientDrawable(
 				android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-				new int[]{ 0x66000000, 0x00000000, 0x00000000, (scrimColor & 0x00FFFFFF) | 0xE6000000, scrimColor }));
+				new int[]{ 0x00000000, 0x00000000, 0x00000000, (scrimColor & 0x00FFFFFF) | 0xCC000000, scrimColor }));
 
 		ViewUtil.setTopMargin(binding.heroBack, topInset + dpPx(12));
 		ViewUtil.setTopMargin(binding.heroMute, topInset + dpPx(12));
 		binding.heroBack.setOnClickListener(v -> requireActivity().finish());
 
 		if(media.averageScore != null) {
-			binding.heroRating.setText("★ " + String.format(java.util.Locale.US, "%.1f", media.averageScore));
+			binding.heroRating.setText(String.format(java.util.Locale.US, "%.1f", media.averageScore));
 		} else {
 			binding.heroRating.setVisibility(View.GONE);
 		}
@@ -471,11 +508,14 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		binding.watchTagline.setText(genres);
 		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
 
+		loadLogo(binding);
 		startTrailer(binding);
 		startCountdown(binding);
 
 		// ---- Actions ----
-		binding.actionBookmark.setOnClickListener(v -> MediaUtils.openMediaBookmarkMenu(requireContext(), media));
+		binding.actionBookmark.setOnClickListener(v -> MediaUtils.openMediaBookmarkMenu(requireContext(), media,
+				() -> refreshBookmark(binding)));
+		refreshBookmark(binding);
 		binding.actionShare.setOnClickListener(v -> MediaUtils.shareMedia(requireContext(), media));
 
 
@@ -745,7 +785,24 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 							shownEpisodes = list;
 							var first = list.get(0);
 							binding.playFirst.setEnabled(true);
-							binding.playFirst.setText(first.getNumber() <= 1 ? "Play" : "Play episode " + first.getNumber());
+							binding.playFirst.setText("Watch episode " + first.getNumber());
+
+							// "Continue watching E5" when something was already started
+							new Thread(() -> {
+								var progress = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao().get(media.globalId);
+								if(progress == null || progress.lastEpisode == null || progress.lastEpisode < 1) return;
+
+								var number = (int) (float) progress.lastEpisode;
+								runOnUiThread(() -> {
+									for(var candidate : list) {
+										if(candidate.getNumber() != number) continue;
+
+										binding.playFirst.setText("Continue watching E" + number);
+										binding.playFirst.setOnClickListener(v -> onEpisodeSelected(candidate, list));
+										break;
+									}
+								});
+							}).start();
 							binding.playFirst.setOnClickListener(v -> onEpisodeSelected(first, list));
 						}
 					});

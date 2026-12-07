@@ -28,3 +28,7 @@ output.json
 
 #other
 scripts/
+
+# Built by scripts/build-rust.sh
+app/src/main/jniLibs/
+rust-core/target/

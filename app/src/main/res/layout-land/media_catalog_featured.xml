@@ -68,7 +68,7 @@
             android:ellipsize="end"
             android:fontFamily="@font/poppins_bold"
             android:maxLines="3"
-            android:shadowColor="#000000"
+            android:shadowColor="#66000000"
             android:shadowRadius="6"
             android:textAllCaps="true"
             android:autoSizeMaxTextSize="@dimen/hero_title_max"
@@ -76,7 +76,7 @@
             android:autoSizeStepGranularity="1sp"
             android:autoSizeTextType="uniform"
             android:lineSpacingMultiplier="0.95"
-            android:textColor="#FFFFFF"
+            android:textColor="?android:textColorPrimary"
             tools:text="That Time I Got Reincarnated as a Slime" />
 
         <LinearLayout
@@ -97,7 +97,7 @@
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="1dp"
                 android:text="HD"
-                android:textColor="#FFFFFF"
+                android:textColor="?android:textColorPrimary"
                 android:textSize="11sp"
                 tools:ignore="HardcodedText" />
 
@@ -108,9 +108,9 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:lines="1"
-                android:shadowColor="#000000"
+                android:shadowColor="#66000000"
                 android:shadowRadius="2"
-                android:textColor="#E6FFFFFF"
+                android:textColor="?android:textColorSecondary"
                 android:textSize="@dimen/hero_meta_size"
                 tools:text="Action, Comedy, Fantasy" />
 
@@ -120,7 +120,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="8dp"
                 android:text="•"
-                android:textColor="#E6FFFFFF"
+                android:textColor="?android:textColorSecondary"
                 android:textSize="@dimen/hero_meta_size"
                 tools:ignore="HardcodedText" />
 
@@ -128,12 +128,16 @@
                 android:id="@+id/status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:drawablePadding="4dp"
+                android:drawableStart="@drawable/ic_round_star_24"
+                android:drawableTint="#FFC107"
+                android:gravity="center_vertical"
                 android:lines="1"
-                android:shadowColor="#000000"
+                android:shadowColor="#66000000"
                 android:shadowRadius="2"
-                android:textColor="#E6FFFFFF"
+                android:textColor="?android:textColorPrimary"
                 android:textSize="@dimen/hero_meta_size"
-                tools:text="8.4/10" />
+                tools:text="8.4" />
 
         </LinearLayout>
 
@@ -144,9 +148,9 @@
             android:layout_marginBottom="16dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:shadowColor="#000000"
+            android:shadowColor="#66000000"
             android:shadowRadius="3"
-            android:textColor="#F2FFFFFF"
+            android:textColor="?android:textColorPrimary"
             android:textSize="@dimen/hero_desc_size"
             android:lineSpacingMultiplier="1.05"
             tools:text="@tools:sample/lorem/random" />
@@ -198,8 +202,8 @@
                 app:iconGravity="textStart"
                 app:iconPadding="0dp"
                 app:iconSize="24dp"
-                app:iconTint="#FFFFFF"
-                app:strokeColor="#FFFFFF"
+                app:iconTint="?attr/colorPrimary"
+                app:strokeColor="?attr/colorPrimary"
                 app:strokeWidth="2dp" />
 
         </LinearLayout>

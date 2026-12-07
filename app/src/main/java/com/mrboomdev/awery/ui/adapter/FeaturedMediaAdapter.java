@@ -66,7 +66,9 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		for(int i = 0; i < count; i++) {
 			var shape = new android.graphics.drawable.GradientDrawable();
 			shape.setCornerRadius(4 * density);
-			shape.setColor(i == selectedPage ? Color.WHITE : 0x55FFFFFF);
+			var base = com.google.android.material.color.MaterialColors.getColor(dashes,
+					com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+			shape.setColor(i == selectedPage ? base : (base & 0x00FFFFFF) | 0x55000000);
 			dashes.getChildAt(i).setBackground(shape);
 		}
 	}
@@ -134,7 +136,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 					parent.getContext(), holder.getItem(), "watch"));
 
 			binding.bookmark.setOnClickListener(v -> MediaUtils.openMediaBookmarkMenu(
-					parent.getContext(), holder.getItem()));
+					parent.getContext(), holder.getItem(), holder::refreshBookmark));
 
 			binding.getRoot().setOnLongClickListener(v -> {
 				var media = holder.getItem();
@@ -198,6 +200,18 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		}
 
 		@SuppressLint("SetTextI18n")
+		/** The bookmark is filled while the title is in one of the user's lists. */
+		void refreshBookmark() {
+			var current = item;
+			if(current == null) return;
+
+			MediaUtils.loadBookmarkState(current, saved -> {
+				if(current != item) return;
+				binding.bookmark.setIcon(androidx.core.content.ContextCompat.getDrawable(binding.getRoot().getContext(),
+						saved ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark_outlined));
+			});
+		}
+
 		public void bind(@NonNull CatalogMedia item) {
 			binding.title.setText(item.getTitle());
 
@@ -211,9 +225,9 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			binding.description.setText(description);
 
 			if(item.averageScore != null) {
-				binding.metaSeparator.setVisibility(View.VISIBLE);
+				binding.metaSeparator.setVisibility(View.GONE);
 				binding.status.setVisibility(View.VISIBLE);
-				binding.status.setText(item.averageScore + "/10");
+				binding.status.setText(String.valueOf(item.averageScore));
 			} else {
 				binding.metaSeparator.setVisibility(View.GONE);
 				binding.status.setVisibility(View.GONE);
@@ -296,6 +310,8 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 					});
 				});
 			}, "hero-logo").start();
+
+			refreshBookmark();
 
 			// "Continue watching E5" when something was started, otherwise "Play"
 			binding.watch.setText("Watch episode 1");
