@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.1
+
+- "Dub | Sub" now comes from the community MAL-Dubs list (exact, by MyAnimeList id), with "Partial Dub | Sub" for incomplete dubs and "Sub" otherwise; Anikoto is only the fallback when a title has no MAL id
+- The list is downloaded on demand and cached for a day, nothing from it is bundled
+
 ## 1.17.0
 
 - Crunchyroll style cards: bigger 2:3 posters with the title artwork on the poster, a ribbon when it is in your lists, title, "Dub | Sub" and a menu button

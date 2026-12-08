@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.mrboomdev.awery.extensions.data.CatalogMedia;
 import com.mrboomdev.awery.extensions.support.anivexa.AudioInfo;
+import com.mrboomdev.awery.extensions.support.anivexa.DubList;
 import com.mrboomdev.awery.extensions.support.anivexa.TitleLogo;
 
 import java.util.Locale;
@@ -53,7 +54,9 @@ public final class MediaExtras {
 
 			try { logo = TitleLogo.find(app, media.titles); } catch(Exception ignored) {}
 			try { rating = TitleLogo.rating(app, media.titles); } catch(Exception ignored) {}
-			try { audio = AudioInfo.find(app, media.titles); } catch(Exception ignored) {}
+			// The MAL-Dubs list is exact, Anikoto's episode list is the fallback for titles without a MAL id
+			try { if(media.idMal != null) audio = DubList.label(app, media.idMal); } catch(Exception ignored) {}
+			if(audio == null) try { audio = AudioInfo.find(app, media.titles); } catch(Exception ignored) {}
 
 			if(rating == null) rating = estimate(media);
 

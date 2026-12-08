@@ -1,0 +1,74 @@
+package com.mrboomdev.awery.extensions.support.anivexa;
+
+import android.content.Context;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Which anime have an English dub, from the community list of the MAL-Dubs project (MyAnimeList ids).
+ * The list is downloaded when needed and kept for a day, it is not bundled with the app.
+ * https://github.com/MAL-Dubs/MAL-Dubs
+ */
+public final class DubList {
+	private static final String TAG = "DubList";
+	private static final String URL = "https://raw.githubusercontent.com/MAL-Dubs/MAL-Dubs/main/data/dubInfo.json";
+	private static final long MAX_AGE = 24L * 60 * 60 * 1000;
+
+	private static volatile Set<Integer> dubbed, incomplete;
+	private static volatile long loadedAt;
+
+	private DubList() {}
+
+	/** "Dub | Sub", "Partial Dub | Sub" or "Sub". Null when the list could not be loaded. Blocking. */
+	@Nullable
+	public static String label(Context context, int malId) {
+		if(malId <= 0 || !ensure(context)) return null;
+		if(dubbed.contains(malId)) return "Dub | Sub";
+		if(incomplete.contains(malId)) return "Partial Dub | Sub";
+		return "Sub";
+	}
+
+	private static synchronized boolean ensure(Context context) {
+		if(dubbed != null && System.currentTimeMillis() - loadedAt < MAX_AGE) return true;
+
+		var file = new File(context.getCacheDir(), "dubInfo.json");
+		String body = null;
+
+		try {
+			if(!file.exists() || System.currentTimeMillis() - file.lastModified() > MAX_AGE) {
+				body = Net.get(context, URL);
+				if(body != null && body.contains("\"dubbed\"")) Files.write(file.toPath(), body.getBytes(StandardCharsets.UTF_8));
+				else body = null;
+			}
+
+			// A stale copy still beats nothing when the download failed
+			if(body == null && file.exists()) body = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+			if(body == null) return dubbed != null;
+
+			var json = new JSONObject(body);
+			dubbed = read(json, "dubbed");
+			incomplete = read(json, "incomplete");
+			loadedAt = System.currentTimeMillis();
+			return true;
+		} catch(Exception e) {
+			Log.w(TAG, "Failed to load the dub list", e);
+			return dubbed != null;
+		}
+	}
+
+	private static Set<Integer> read(JSONObject json, String key) {
+		var set = new HashSet<Integer>();
+		var array = json.optJSONArray(key);
+		for(int i = 0; array != null && i < array.length(); i++) set.add(array.optInt(i));
+		return set;
+	}
+}
