@@ -62,6 +62,7 @@ public class AwerySettings {
 
 	public static final class player {
 		public static final String DIM_SCREEN = "settings_player_dim_screen";
+		public static final String CLASSIC_SUBTITLES = "settings_player_classic_subtitles";
 		public static final String GESTURES_MODE = "settings_player_gestures";
 		public static final String BIG_SEEK_LENGTH = "settings_player_big_seek_length";
 		public static final String DOUBLE_TAP_SEEK_LENGTH = "settings_player_double_tap_seek_length";

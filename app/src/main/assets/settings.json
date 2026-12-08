@@ -378,6 +378,14 @@
           "title": "Dim screen",
           "icon": "ic_round_brightness_4_24",
           "description": "After clicking on the screen, black overlay will be shown on top of the video."
+        },
+        {
+          "key": "classic_subtitles",
+          "type": "boolean",
+          "boolean_value": false,
+          "title": "Classic subtitle style",
+          "icon": "ic_subtitles_outlined",
+          "description": "Use your own subtitle font, colors and background from the Subtitles settings instead of the YouTube-like white text with an outline."
         }
       ]
     },

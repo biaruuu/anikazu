@@ -222,7 +222,6 @@
                 android:padding="14dp"
                 android:alpha=".4"
                 android:focusable="true"
-                android:background="@drawable/player_bubble"
                 android:src="@drawable/ic_round_skip_previous_24" />
 
             <ImageView
@@ -233,7 +232,7 @@
                 android:padding="18dp"
                 android:focusable="true"
                 android:clickable="true"
-                android:background="@drawable/player_bubble"
+                android:background="@drawable/ripple_circle_white"
                 android:src="@drawable/anim_pause_to_play" />
 
             <ImageView
@@ -243,7 +242,6 @@
                 android:padding="14dp"
                 android:alpha=".4"
                 android:focusable="true"
-                android:background="@drawable/player_bubble"
                 android:src="@drawable/ic_round_skip_next_24" />
 
         </LinearLayout>
@@ -335,8 +333,8 @@
         android:layout_width="wrap_content"
         android:layout_height="34dp"
         android:layout_gravity="bottom|end"
-        android:layout_marginBottom="40dp"
-        android:layout_marginEnd="80dp"
+        android:layout_marginBottom="29dp"
+        android:layout_marginEnd="60dp"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:minWidth="0dp"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.3
+
+- Fullscreen now stays in fullscreen: the player no longer snaps back to portrait on its own
+- Skip Intro / Outro sits on the bottom row, right next to the fullscreen button
+- Play / previous / next are plain again; the dark round bubble stays only on the time and fullscreen button
+- New setting Player > "Classic subtitle style" to use your own subtitle font, colors and background
+
 ## 1.16.2
 
 - Skip Intro / Outro is now a slim dark pill on the bottom row, no longer covering the video

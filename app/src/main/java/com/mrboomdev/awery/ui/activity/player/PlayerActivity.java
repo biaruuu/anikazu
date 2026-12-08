@@ -141,9 +141,11 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		binding.subtitleView.setUserDefaultStyle();
 		binding.subtitleView.setUserDefaultTextSize();
 		// YouTube-like captions: white text with a soft outline, no heavy box
-		binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
-				Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
-				androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null));
+		if(!AwerySettings.getInstance().getBoolean(AwerySettings.player.CLASSIC_SUBTITLES)) {
+			binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
+					Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
+					androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null));
+		}
 
 		var audioAttributes = new AudioAttributes.Builder()
 				.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -859,10 +861,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 					? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
 					: android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
 
-			// Back to following the sensor once the switch has happened
-			runDelayed(() -> {
-				if(!isDestroyed()) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
-			}, 1500);
+			// Stays locked while in fullscreen, otherwise the sensor would drop it straight back to portrait
+			if(!toLandscape) releaseOrientationLock();
 		});
 
 		getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -871,14 +871,19 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				// Fullscreen goes back to the page first
 				if(isFullscreen()) {
 					setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
-					runDelayed(() -> {
-						if(!isDestroyed()) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
-					}, 1500);
+					releaseOrientationLock();
 				} else finish();
 			}
 		});
 
 		applyLayoutForOrientation();
+	}
+
+	/** After leaving fullscreen, the player follows the sensor again. */
+	private void releaseOrientationLock() {
+		runDelayed(() -> {
+			if(!isDestroyed() && !isFullscreen()) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+		}, 1500);
 	}
 
 	private void bindPageDetails() {
