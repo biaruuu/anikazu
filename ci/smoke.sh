@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+echo "APK=$APK"
+adb install -r "$APK" || exit 1
+for round in 1 2; do
+  adb logcat -c
+  adb shell am force-stop com.biaruuu.anikazu
+  adb shell monkey -p com.biaruuu.anikazu -c android.intent.category.LAUNCHER 1
+  sleep 25
+  adb logcat -d -b crash > crash$round.log || true
+  adb logcat -d | grep -E "AndroidRuntime|FATAL|xcrash|CrashHandler|ThemeManager" > runtime$round.log || true
+  adb exec-out screencap -p > screen$round.png || true
+done
+adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top.log || true
+exit 0
