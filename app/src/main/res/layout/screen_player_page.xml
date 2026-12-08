@@ -67,7 +67,7 @@
                     android:background="@drawable/hero_badge_bg"
                     android:paddingHorizontal="11dp"
                     android:paddingVertical="2dp"
-                    android:text="HD"
+                    android:text=""
                     android:textColor="?android:textColorPrimary"
                     android:textSize="13sp"
                     android:textStyle="bold" />

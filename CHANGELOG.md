@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.0
+
+- Crunchyroll style cards: bigger 2:3 posters with the title artwork on the poster, a ribbon when it is in your lists, title, "Dub | Sub" and a menu button
+- Hero and details page show an age badge (7+, 12+, 14+, 18+) from TMDB instead of "HD"; without a TMDB rating it is estimated from the genres
+- "Dub | Sub" (or "Sub") is read from Anikoto's episode list instead of a rating
+- Small diamonds instead of dots between details
+
 ## 1.16.4
 
 - Episode rows: titles are capped at two lines so the download and menu icons never overlap them

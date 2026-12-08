@@ -113,6 +113,65 @@ final class KiroDirect {
 			return matcher.find() ? matcher.group(1) : "";
 		}
 
+		private static final Map<String, String> AUDIO = new ConcurrentHashMap<>();
+
+		/** "Dub | Sub" or "Sub", read from Anikoto's episode list. Null when nothing is known. Blocking. */
+		@Nullable
+		static String audio(Context context, @Nullable List<String> titles) {
+			if(titles == null || titles.isEmpty() || titles.get(0) == null) return null;
+
+			var key = titles.get(0);
+			var cached = AUDIO.get(key);
+			if(cached != null) return cached.isEmpty() ? null : cached;
+
+			var host = host(context);
+			if(host == null) return null;
+
+			String slug = null;
+			double best = 0;
+			var links = Pattern.compile("<a\\b([^>]*)>([\\s\\S]*?)</a>");
+
+			for(var title : titles.stream().limit(2).toList()) {
+				if(title == null) continue;
+				var html = text(context, host + "/filter?keyword=" + enc(title), page(host + "/"));
+				if(html == null) continue;
+
+				var matcher = links.matcher(html);
+
+				while(matcher.find()) {
+					var href = Pattern.compile("href=[\"']([^\"']+)[\"']").matcher(matcher.group(1));
+					if(!href.find()) continue;
+
+					var slugMatch = Pattern.compile("/watch/([^\"/?#]+)").matcher(href.group(1));
+					if(!slugMatch.find()) continue;
+
+					var name = matcher.group(2).replaceAll("<[^>]*>", "").trim();
+					if(name.isEmpty() || name.matches("\\d+")) continue;
+
+					var score = KiroKit.titleScore(name, titles);
+
+					if(score > best) {
+						best = score;
+						slug = slugMatch.group(1);
+					}
+				}
+
+				if(best >= .9) break;
+			}
+
+			if(slug == null || best < .6) {
+				AUDIO.put(key, "");
+				return null;
+			}
+
+			var show = inspect(context, host, slug);
+			if(show == null) return null;
+
+			var result = show.episodes().stream().anyMatch(Ep::dub) ? "Dub | Sub" : "Sub";
+			AUDIO.put(key, result);
+			return result;
+		}
+
 		@Nullable
 		private static Show inspect(Context context, String host, String slug) {
 			var watch = text(context, host + "/watch/" + slug, page(host + "/"));

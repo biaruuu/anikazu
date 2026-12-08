@@ -599,7 +599,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			var line = new StringBuilder();
 			if(!audio.isEmpty()) line.append("\u2022 ").append(audio);
 			if(!duration.isEmpty()) line.append(line.length() > 0 ? " \u2022 " : "\u2022 ").append(duration);
-			page.episodeMeta.setText(line);
+			page.episodeMeta.setText(com.mrboomdev.awery.util.Diamonds.format(line.toString()));
 		}
 
 		if(episode != null && episode.getVideos() != null) {
@@ -777,6 +777,10 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		this.globalId = intent.getStringExtra("global_id");
 		this.seriesArt = intent.getStringExtra("series_art");
 
+		var rating = intent.getStringExtra("series_rating");
+		page.episodeFormat.setText(rating == null ? "" : rating);
+		page.episodeFormat.setVisibility(rating == null ? View.GONE : View.VISIBLE);
+
 		var first = intent.<CatalogEpisode>getParcelableExtra("episode");
 
 		if(first != null) startEpisode(first);
@@ -925,7 +929,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		var meta = new StringBuilder();
 		if(episode.getMeta() != null && !episode.getMeta().isBlank()) meta.append("\u2022 ").append(episode.getMeta().trim());
-		page.episodeMeta.setText(meta);
+		page.episodeMeta.setText(com.mrboomdev.awery.util.Diamonds.format(meta.toString()));
 
 		// The next one in the list
 		CatalogEpisode following = null;

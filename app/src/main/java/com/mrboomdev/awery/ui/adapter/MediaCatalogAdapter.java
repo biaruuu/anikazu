@@ -78,6 +78,9 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 		var inflater = LayoutInflater.from(parent.getContext());
 		var binding = GridMediaCatalogBinding.inflate(inflater, parent, false);
 
+		// Crunchyroll sized cards
+		binding.getRoot().getLayoutParams().width = dpPx(150);
+
 		if(!ViewUtil.setRightMargin(binding.getRoot(), dpPx(12))) {
 			throw new IllegalStateException("Failed to set right margin!");
 		}
@@ -136,21 +139,51 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 			binding.title.setText(item.getTitle());
 			binding.ongoing.setVisibility(item.status == CatalogMedia.MediaStatus.ONGOING ? View.VISIBLE : View.GONE);
 
-			if(item.averageScore != null) {
-				binding.scoreWrapper.setVisibility(View.VISIBLE);
-				binding.score.setText(String.valueOf(item.averageScore));
-			} else {
-				binding.scoreWrapper.setVisibility(View.GONE);
-			}
+			binding.scoreWrapper.setVisibility(View.GONE);
+			binding.cardLogo.setVisibility(View.GONE);
+			binding.logoScrim.setVisibility(View.GONE);
+			binding.ribbon.setVisibility(View.GONE);
+			binding.audio.setText("");
+
+			binding.more.setVisibility(View.VISIBLE);
+			binding.more.setOnClickListener(v ->
+					MediaUtils.openMediaActionsMenu(v.getContext(), item, () -> {}));
 
 			try {
 				Glide.with(binding.getRoot())
 						.load(item.poster.large)
-						.transition(DrawableTransitionOptions.withCrossFade())
 						.into(binding.mediaItemBanner);
 			} catch(IllegalArgumentException e) {
 				Log.e(TAG, "Failed to load a poster", e);
 			}
+
+			// The title artwork on the poster and "Dub | Sub" underneath, like Crunchyroll
+			com.mrboomdev.awery.util.MediaExtras.load(binding.getRoot().getContext(), item, extras -> {
+				if(item != ViewHolder.this.item) return;
+
+				binding.audio.setText(extras.audio() == null ? "" : extras.audio());
+
+				if(extras.logo() != null) {
+					binding.logoScrim.setVisibility(View.VISIBLE);
+					binding.cardLogo.setVisibility(View.VISIBLE);
+
+					try {
+						Glide.with(binding.cardLogo).load(extras.logo()).override(400, 160).into(binding.cardLogo);
+					} catch(IllegalArgumentException e) {
+						Log.e(TAG, "Failed to load a title logo", e);
+					}
+				}
+			});
+
+			// A ribbon on posters that are in one of your lists
+			new Thread(() -> {
+				var saved = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao().get(item.globalId);
+				if(saved == null || saved.getListsCount() <= 0) return;
+
+				binding.getRoot().post(() -> {
+					if(item == ViewHolder.this.item) binding.ribbon.setVisibility(View.VISIBLE);
+				});
+			}, "card-ribbon").start();
 		}
 	}
 }

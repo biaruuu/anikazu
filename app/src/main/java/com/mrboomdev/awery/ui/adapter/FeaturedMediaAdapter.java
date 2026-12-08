@@ -312,14 +312,22 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 
 			binding.description.setText(description);
 
-			if(item.averageScore != null) {
-				binding.metaSeparator.setVisibility(View.VISIBLE);
-				binding.status.setVisibility(View.VISIBLE);
-				binding.status.setText(String.valueOf(item.averageScore));
-			} else {
-				binding.metaSeparator.setVisibility(View.GONE);
-				binding.status.setVisibility(View.GONE);
-			}
+			// Age rating and "Dub | Sub" like Crunchyroll, filled in once they are known
+			binding.audioBadge.setVisibility(View.GONE);
+			binding.status.setVisibility(View.GONE);
+			binding.metaSeparator.setVisibility(View.GONE);
+
+			com.mrboomdev.awery.util.MediaExtras.load(getContext(binding), item, extras -> {
+				if(item != PagerViewHolder.this.item) return;
+
+				binding.audioBadge.setText(extras.rating());
+				binding.audioBadge.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
+
+				var hasAudio = extras.audio() != null;
+				binding.status.setText(hasAudio ? extras.audio() : "");
+				binding.status.setVisibility(hasAudio ? View.VISIBLE : View.GONE);
+				binding.metaSeparator.setVisibility(hasAudio ? View.VISIBLE : View.GONE);
+			});
 
 			var tagsCount = new AtomicInteger(0);
 

@@ -149,6 +149,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		intent.putExtra("series", media.getTitle());
 		intent.putExtra("global_id", media.globalId);
 		intent.putExtra("series_art", media.getBestBanner());
+
+		var extras = com.mrboomdev.awery.util.MediaExtras.cached(media);
+		if(extras != null) intent.putExtra("series_rating", extras.rating());
 		if(!(context instanceof android.app.Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 		context.startActivity(intent);
 
@@ -637,7 +640,14 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		}
 
 		// Rectangular quality badge like the age rating on Crunchyroll, the year goes with the status
-		binding.heroFormat.setText("HD");
+		binding.heroFormat.setVisibility(View.INVISIBLE);
+
+		var requested = media;
+		com.mrboomdev.awery.util.MediaExtras.load(requireContext(), media, extras -> {
+			if(!isAdded() || requested != media) return;
+			binding.heroFormat.setText(extras.rating());
+			binding.heroFormat.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
+		});
 
 		var status = media.status == null ? "" : switch(media.status) {
 			case ONGOING -> "Airing";
@@ -650,13 +660,13 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 		var year = media.releaseDate != null ? String.valueOf(media.releaseDate.get(java.util.Calendar.YEAR)) : "";
 		var statusLine = (year.isEmpty() ? "" : year) + (year.isEmpty() || status.isEmpty() ? "" : " \u2022 ") + status;
-		binding.heroStatus.setText("\u2022 " + statusLine);
+		binding.heroStatus.setText(com.mrboomdev.awery.util.Diamonds.format("\u2022 " + statusLine));
 		binding.heroStatus.setVisibility(statusLine.isEmpty() ? View.GONE : View.VISIBLE);
 
 		var genres = media.genres != null && !media.genres.isEmpty()
 				? String.join(", ", media.genres.subList(0, Math.min(3, media.genres.size()))) : "";
 
-		binding.watchTagline.setText("\u2022 " + genres);
+		binding.watchTagline.setText(com.mrboomdev.awery.util.Diamonds.format("\u2022 " + genres));
 		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
 
 		loadLogo(binding);

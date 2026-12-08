@@ -130,6 +130,73 @@ public final class TitleLogo {
 		return found;
 	}
 
+	private static final Map<String, String> RATING = new ConcurrentHashMap<>();
+
+	/** The age rating shown on Crunchyroll style badges ("7+", "12+", "14+", "18+"), from TMDB. Null when unknown. Blocking. */
+	@Nullable
+	public static String rating(Context context, @Nullable List<String> titles) {
+		var key = BuildConfig.TMDB_API_KEY;
+		if(key == null || key.isBlank() || titles == null || titles.isEmpty()) return null;
+
+		var cacheKey = titles.get(0);
+		var cached = RATING.get(cacheKey);
+		if(cached != null) return cached.isEmpty() ? null : cached;
+
+		String certification = null;
+
+		try {
+			var match = match(context, titles);
+
+			if(match != null && match[0].equals("tv")) {
+				var results = new JSONObject(get(context, "/tv/" + match[1] + "/content_ratings")).optJSONArray("results");
+
+				for(int i = 0; results != null && i < results.length(); i++) {
+					var item = results.getJSONObject(i);
+					var value = item.optString("rating", "");
+					if(value.isEmpty()) continue;
+					if("US".equals(item.optString("iso_3166_1"))) { certification = value; break; }
+					if(certification == null) certification = value;
+				}
+			} else if(match != null) {
+				var results = new JSONObject(get(context, "/movie/" + match[1] + "/release_dates")).optJSONArray("results");
+
+				for(int i = 0; results != null && i < results.length(); i++) {
+					var item = results.getJSONObject(i);
+					var dates = item.optJSONArray("release_dates");
+
+					for(int j = 0; dates != null && j < dates.length(); j++) {
+						var value = dates.getJSONObject(j).optString("certification", "");
+						if(value.isEmpty()) continue;
+						if("US".equals(item.optString("iso_3166_1"))) { certification = value; break; }
+						if(certification == null) certification = value;
+					}
+
+					if("US".equals(item.optString("iso_3166_1")) && certification != null) break;
+				}
+			}
+		} catch(Exception e) {
+			return null;
+		}
+
+		var age = age(certification);
+		RATING.put(cacheKey, age == null ? NONE : age);
+		return age;
+	}
+
+	@Nullable
+	static String age(@Nullable String certification) {
+		if(certification == null) return null;
+
+		return switch(certification.trim().toUpperCase(Locale.ROOT)) {
+			case "TV-Y", "TV-G", "G", "ALL" -> "All";
+			case "TV-Y7", "TV-Y7-FV" -> "7+";
+			case "TV-PG", "PG" -> "12+";
+			case "TV-14", "PG-13" -> "14+";
+			case "TV-MA", "R", "NC-17" -> "18+";
+			default -> null;
+		};
+	}
+
 	/** {"tv" or "movie", id} of the TMDB entry that is this anime, or null. */
 	@Nullable
 	private static String[] match(Context context, List<String> titles) throws Exception {
