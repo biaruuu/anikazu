@@ -5,13 +5,17 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
+import com.mrboomdev.awery.extensions.data.CatalogMedia;
+
 import org.json.JSONObject;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Which anime have an English dub, from the community list of the MAL-Dubs project (MyAnimeList ids).
@@ -27,6 +31,39 @@ public final class DubList {
 	private static volatile long loadedAt;
 
 	private DubList() {}
+
+	private static final Map<String, Integer> MAL = new ConcurrentHashMap<>();
+
+	/** Same as {@link #label(Context, int)}, finding the MyAnimeList id of the media first. Blocking. */
+	@Nullable
+	public static String label(Context context, CatalogMedia media) {
+		int mal = 0;
+
+		try {
+			var direct = media.getId("mal");
+
+			if(direct != null && direct.matches("\\d+")) mal = Integer.parseInt(direct);
+			else {
+				var anilist = media.getId("anilist");
+
+				if(anilist != null) {
+					var known = MAL.get(anilist);
+
+					if(known == null) {
+						var info = AniMedia.load(context, anilist);
+						known = info.idMal != null ? info.idMal : 0;
+						MAL.put(anilist, known);
+					}
+
+					mal = known;
+				}
+			}
+		} catch(Exception e) {
+			return null;
+		}
+
+		return label(context, mal);
+	}
 
 	/** "Dub | Sub", "Partial Dub | Sub" or "Sub". Null when the list could not be loaded. Blocking. */
 	@Nullable

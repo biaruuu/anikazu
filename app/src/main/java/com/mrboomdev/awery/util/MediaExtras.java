@@ -55,7 +55,7 @@ public final class MediaExtras {
 			try { logo = TitleLogo.find(app, media.titles); } catch(Exception ignored) {}
 			try { rating = TitleLogo.rating(app, media.titles); } catch(Exception ignored) {}
 			// The MAL-Dubs list is exact, Anikoto's episode list is the fallback for titles without a MAL id
-			try { if(media.idMal != null) audio = DubList.label(app, media.idMal); } catch(Exception ignored) {}
+			try { audio = DubList.label(app, media); } catch(Exception ignored) {}
 			if(audio == null) try { audio = AudioInfo.find(app, media.titles); } catch(Exception ignored) {}
 
 			if(rating == null) rating = estimate(media);
