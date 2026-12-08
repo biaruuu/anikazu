@@ -113,6 +113,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			.setAllowCrossProtocolRedirects(true)
 			.setUserAgent(com.mrboomdev.awery.data.Constants.DEFAULT_UA);
 	protected int doubleTapSeek, bigSeek;
+	private boolean autoSkip = true, autoPlay = true, autoNext = true, holdAutoPlay, firstPlayback = true;
+	@Nullable private CatalogEpisode nextEpisode;
+	private final java.util.Set<Object> autoSkipped = new java.util.HashSet<>();
 	protected GesturesMode gesturesMode;
 	private MediaItem videoItem;
 
@@ -309,6 +312,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				player.pause();
 				controller.addLockedUiReason("pause");
 			} else {
+				holdAutoPlay = false;
 				player.play();
 				controller.removeLockedUiReason("pause");
 			}
@@ -326,7 +330,10 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		var prefs = AwerySettings.getInstance(this);
 
 		doubleTapSeek = prefs.getInt(AwerySettings.player.DOUBLE_TAP_SEEK_LENGTH);
-		bigSeek = prefs.getInt(AwerySettings.player.BIG_SEEK_LENGTH);
+		bigSeek = 0;
+		autoSkip = prefs.getBoolean(AwerySettings.player.AUTO_SKIP);
+		autoPlay = prefs.getBoolean(AwerySettings.player.AUTO_PLAY);
+		autoNext = prefs.getBoolean(AwerySettings.player.AUTO_NEXT);
 
 		gesturesMode = StringUtils.parseEnum(
 				prefs.getString(AwerySettings.player.GESTURES_MODE),
@@ -515,7 +522,15 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			player.setMediaItem(videoItem, !didSelectedVideo);
 		}
 
-		player.play();
+		if(firstPlayback && !autoPlay) {
+			// Auto play is off: wait for the person to press play
+			holdAutoPlay = true;
+			isVideoPaused = true;
+			player.pause();
+			controller.addLockedUiReason("pause");
+		} else player.play();
+
+		firstPlayback = false;
 	}
 
 	/**
@@ -739,6 +754,13 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		if(active == currentSegment) return;
 		currentSegment = active;
 
+		// Auto skip: jump over the intro / outro once, without showing the button
+		if(active != null && autoSkip && autoSkipped.add(active)) {
+			binding.skipSegment.setVisibility(View.GONE);
+			binding.skipSegment.performClick();
+			return;
+		}
+
 		if(active == null) binding.skipSegment.setVisibility(View.GONE);
 		else {
 			binding.skipSegment.setText(active.label());
@@ -769,6 +791,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		this.episode = next;
 
 		autoIndex = 0;
+		autoSkipped.clear();
 		skipRequested = false;
 		segments = java.util.List.of();
 		binding.slider.setAdGroupTimesMs(null, null, 0);
@@ -913,6 +936,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 						&& (following == null || candidate.getNumber() < following.getNumber())) following = candidate;
 			}
 		}
+
+		nextEpisode = following;
 
 		if(following == null) {
 			page.nextSection.setVisibility(View.GONE);
@@ -1083,7 +1108,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 			case Player.STATE_ENDED -> {
 				if(!didSelectedVideo) return;
-				finish();
+
+				if(autoNext && nextEpisode != null) startEpisode(nextEpisode);
+				else if(nextEpisode == null) finish();
 			}
 
 			case Player.STATE_IDLE -> {}
@@ -1127,7 +1154,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	protected void onStart() {
 		super.onStart();
 		player.prepare();
-		player.play();
+		if(!holdAutoPlay) player.play();
 
 		AweryApp.addOnBackPressedListener(this, this::finish);
 	}

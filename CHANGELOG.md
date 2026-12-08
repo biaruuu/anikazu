@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.4
+
+- Episode rows: titles are capped at two lines so the download and menu icons never overlap them
+- Classic subtitle style is now on by default (your own subtitle font and colors), with a simple description
+- Removed the "Quick rewind" setting; added Auto skip, Auto play and Auto next episode toggles under Player (all on by default)
+- Home hero restyled like Crunchyroll: rounded "Start Watching E1" button and circular list button, badge + rating + genres row, left-aligned synopsis
+
 ## 1.16.3
 
 - Fullscreen now stays in fullscreen: the player no longer snaps back to portrait on its own

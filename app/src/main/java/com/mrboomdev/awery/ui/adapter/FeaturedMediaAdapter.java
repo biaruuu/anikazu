@@ -313,7 +313,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			binding.description.setText(description);
 
 			if(item.averageScore != null) {
-				binding.metaSeparator.setVisibility(View.GONE);
+				binding.metaSeparator.setVisibility(View.VISIBLE);
 				binding.status.setVisibility(View.VISIBLE);
 				binding.status.setText(String.valueOf(item.averageScore));
 			} else {
@@ -407,7 +407,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			refreshBookmark();
 
 			// "Continue watching E5" when something was started, otherwise "Play"
-			binding.watch.setText("Watch episode 1");
+			binding.watch.setText("Start Watching E1");
 
 			new Thread(() -> {
 				var progress = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao().get(item.globalId);
@@ -416,7 +416,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 				var number = (int) (float) progress.lastEpisode;
 
 				runOnUiThread(() -> {
-					if(item == PagerViewHolder.this.item) binding.watch.setText("Continue watching E" + number);
+					if(item == PagerViewHolder.this.item) binding.watch.setText("Continue Watching E" + number);
 				});
 			}, "hero-progress").start();
 		}

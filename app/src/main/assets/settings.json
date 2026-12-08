@@ -271,42 +271,28 @@
           ]
         },
         {
-          "key": "big_seek_length",
-          "type": "select_int",
-          "int_value": "60",
-          "title": "quick_rewind",
-          "icon": "outline_fast_forward_24",
-          "description": "${VALUE_TITLE}",
-          "items": [
-            {
-              "key": "0",
-              "title": "disabled"
-            },
-            {
-              "key": "30",
-              "title": "30s"
-            },
-            {
-              "key": "45",
-              "title": "45s"
-            },
-            {
-              "key": "60",
-              "title": "1m"
-            },
-            {
-              "key": "120",
-              "title": "2m"
-            },
-            {
-              "key": "180",
-              "title": "3m"
-            },
-            {
-              "key": "240",
-              "title": "4m"
-            }
-          ]
+          "key": "auto_skip",
+          "type": "boolean",
+          "boolean_value": true,
+          "title": "Auto skip",
+          "icon": "ic_fast_forward_outlined",
+          "description": "Skip intros and outros automatically."
+        },
+        {
+          "key": "auto_play",
+          "type": "boolean",
+          "boolean_value": true,
+          "title": "Auto play",
+          "icon": "ic_round_play_arrow_24",
+          "description": "Start playing as soon as an episode opens."
+        },
+        {
+          "key": "auto_next",
+          "type": "boolean",
+          "boolean_value": true,
+          "title": "Auto next episode",
+          "icon": "ic_round_skip_next_24",
+          "description": "Continue with the next episode when one ends."
         },
         {
           "key": "gestures",
@@ -382,10 +368,10 @@
         {
           "key": "classic_subtitles",
           "type": "boolean",
-          "boolean_value": false,
+          "boolean_value": true,
           "title": "Classic subtitle style",
           "icon": "ic_subtitles_outlined",
-          "description": "Use your own subtitle font, colors and background from the Subtitles settings instead of the YouTube-like white text with an outline."
+          "description": "Show subtitles in the classic Anikazu style."
         }
       ]
     },
