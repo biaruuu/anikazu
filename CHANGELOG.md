@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.16.0
+
+- Player reworked into a Crunchyroll-style watch page: 16:9 video on top, series name, "E# - Title", format and audio line, download and menu buttons, description, Next Episode card and an All Episodes link
+- Fullscreen button (and rotation) switches between the page and the full-screen player; Back leaves fullscreen first
+- Next Episode and the Library progress follow the episode you are watching
+- Fixed the details page crash ("trying to use a recycled bitmap")
+- TMDB title logo shows again on the details page
+- Format badge is now a rectangular "HD" instead of "TV"
+- My List / bookmark icons fixed, and the episode download icon no longer overlaps the description
+
 ## 1.15.0
 
 - Details page redesigned like Crunchyroll: full-bleed artwork with the logo, centered format/genres and star rating, My List and Share row, centered synopsis, Episodes / More Like This tabs

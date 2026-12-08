@@ -373,9 +373,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 				runOnUiThread(() -> {
 					if(item != PagerViewHolder.this.item) return;
 
-					Glide.with(binding.banner).load(url).override(1080, 1350)
-							.transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(400))
-							.into(binding.banner);
+					Glide.with(binding.banner).load(url).override(1080, 1350).into(binding.banner);
 				});
 			}, "hero-art").start();
 

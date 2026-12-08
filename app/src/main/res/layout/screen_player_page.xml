@@ -2,63 +2,28 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/episode_root"
+    android:id="@+id/page_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:colorBackground"
+    android:background="#000000"
     android:orientation="vertical">
 
-    <!-- Artwork with the play button, 16:9 -->
+    <!-- The player itself, 16:9 in portrait and the whole screen in landscape -->
     <FrameLayout
-        android:id="@+id/episode_art_holder"
+        android:id="@+id/player_holder"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#000000">
+        android:layout_height="220dp"
+        android:background="#000000" />
 
-        <ImageView
-            android:id="@+id/episode_art"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            tools:src="@tools:sample/backgrounds/scenic" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="#66000000" />
-
-        <ImageButton
-            android:id="@+id/episode_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:background="@drawable/ripple_circle_white"
-            android:contentDescription="Back"
-            android:src="@drawable/ic_round_arrow_back_ios_new_24"
-            android:padding="13dp"
-            app:tint="#FFFFFF" />
-
-        <ImageButton
-            android:id="@+id/episode_play"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
-            android:layout_gravity="center"
-            android:background="@drawable/hero_icon_bg"
-            android:contentDescription="Play"
-            android:padding="18dp"
-            android:src="@drawable/ic_play_filled"
-            app:tint="#FFFFFF" />
-
-    </FrameLayout>
-
+    <!-- Portrait only: what is playing, the next episode and the way back to the list -->
     <ScrollView
+        android:id="@+id/details_panel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="?android:colorBackground"
         android:clipToPadding="false"
-        android:paddingBottom="24dp">
+        android:paddingBottom="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -102,10 +67,10 @@
                     android:background="@drawable/hero_badge_bg"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
+                    android:text="HD"
                     android:textColor="?android:textColorPrimary"
                     android:textSize="13sp"
-                    android:textStyle="bold"
-                    tools:text="14+" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/episode_meta"
@@ -115,7 +80,7 @@
                     android:layout_weight="1"
                     android:textColor="?android:textColorPrimary"
                     android:textSize="15sp"
-                    tools:text="• Dub | Sub • 23m" />
+                    tools:text="• Japanese • English Sub • 23m" />
 
                 <ImageButton
                     android:id="@+id/episode_download"
@@ -207,8 +172,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:maxLines="3"
                         android:ellipsize="end"
+                        android:maxLines="3"
                         android:textColor="?android:textColorPrimary"
                         android:textSize="16sp"
                         tools:text="2. Ririui's Talent" />

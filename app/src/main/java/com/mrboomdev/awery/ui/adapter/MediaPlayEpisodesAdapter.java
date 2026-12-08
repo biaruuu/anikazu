@@ -263,12 +263,9 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 						calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DATE)));
 			}
 
-			binding.meta.setText(meta);
-			binding.meta.setVisibility(meta.length() == 0 ? View.GONE : View.VISIBLE);
-
-			var description = item.getDescription();
-			binding.description.setText(description);
-			binding.description.setVisibility(description == null || description.isBlank() ? View.GONE : View.VISIBLE);
+			// The date and synopsis live on the player page, the row is thumbnail, title and two buttons
+			binding.meta.setVisibility(View.GONE);
+			binding.description.setVisibility(View.GONE);
 
 			// No thumbnail of its own? Use the show's artwork so the rows stay aligned
 			var image = item.getBanner();

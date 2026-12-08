@@ -19,7 +19,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.util.Rational;
+import android.graphics.Color;
 import android.view.MotionEvent;
+import android.view.ViewGroup;
+import androidx.core.graphics.Insets;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -60,6 +63,7 @@ import com.mrboomdev.awery.app.AweryApp;
 import com.mrboomdev.awery.app.AweryNotifications;
 import com.mrboomdev.awery.data.settings.AwerySettings;
 import com.mrboomdev.awery.databinding.ScreenPlayerBinding;
+import com.mrboomdev.awery.databinding.ScreenPlayerPageBinding;
 import com.mrboomdev.awery.extensions.ExtensionProvider;
 import com.mrboomdev.awery.extensions.data.CatalogEpisode;
 import com.mrboomdev.awery.extensions.data.CatalogSubtitle;
@@ -100,6 +104,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	protected CatalogEpisode episode;
 	protected CatalogVideo video;
 	private int autoIndex = 0, boostDb = 0;
+	private ScreenPlayerPageBinding page;
+	@Nullable private Insets lastInsets;
+	@Nullable private String seriesTitle, globalId, seriesArt;
 	private LoudnessEnhancer enhancer;
 	protected ExoPlayer player;
 	private final DefaultHttpDataSource.Factory httpDataSourceFactory = new DefaultHttpDataSource.Factory()
@@ -118,10 +125,12 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		super.onCreate(savedInstanceState);
 		loadSettings();
 
-		binding = ScreenPlayerBinding.inflate(getLayoutInflater());
-		//binding.subtitlesText.setVisibility(View.INVISIBLE);
-		setContentView(binding.getRoot());
+		// The page: the player on top, the episode's details underneath (portrait)
+		page = ScreenPlayerPageBinding.inflate(getLayoutInflater());
+		binding = ScreenPlayerBinding.inflate(getLayoutInflater(), page.playerHolder, true);
+		setContentView(page.getRoot());
 		applyFullscreen();
+		setupPage();
 
 		gestures = new PlayerGestures(this);
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -562,6 +571,16 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		this.video = video;
 
+		if(page != null && video.getTitle() != null) {
+			var title = video.getTitle();
+			var audio = title.endsWith("Dub") ? "English Dub" : title.endsWith("Sub") ? "Japanese \u2022 English Sub" : "";
+			var duration = episode != null && episode.getMeta() != null ? episode.getMeta().trim() : "";
+			var line = new StringBuilder();
+			if(!audio.isEmpty()) line.append("\u2022 ").append(audio);
+			if(!duration.isEmpty()) line.append(line.length() > 0 ? " \u2022 " : "\u2022 ").append(duration);
+			page.episodeMeta.setText(line);
+		}
+
 		if(episode != null && episode.getVideos() != null) {
 			var index = episode.getVideos().indexOf(video);
 			if(index >= 0) autoIndex = index;
@@ -694,41 +713,254 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		onPlaybackStateChanged(Player.STATE_BUFFERING);
 		var intent = getIntent();
 
-		this.episode = intent.getParcelableExtra("episode");
 		this.episodes = intent.getParcelableArrayListExtra("episodes");
+		this.seriesTitle = intent.getStringExtra("series");
+		this.globalId = intent.getStringExtra("global_id");
+		this.seriesArt = intent.getStringExtra("series_art");
 
-		if(episode != null) {
-			binding.title.setText(episode.getTitle());
+		var first = intent.<CatalogEpisode>getParcelableExtra("episode");
 
-			source.getVideos(episode, new ExtensionProvider.ResponseCallback<>() {
-				@Override
-				public void onSuccess(List<CatalogVideo> catalogVideos) {
-					if(isDestroyed()) return;
-
-					runOnUiThread(() -> {
-						episode.setVideos(catalogVideos);
-
-						// The best server is already first, unless the connection is too slow for its resolution
-						autoIndex = pickForNetwork(catalogVideos);
-						playVideo(catalogVideos.get(autoIndex));
-					});
-				}
-
-				@Override
-				public void onFailure(Throwable throwable) {
-					if(isDestroyed()) return;
-
-					var error = new ExceptionDescriptor(throwable);
-					Log.e(TAG, "Failed to load videos list!", throwable);
-
-					toast(error.getTitle(PlayerActivity.this), 1);
-					finish();
-				}
-			});
-		} else {
+		if(first != null) startEpisode(first);
+		else {
 			toast("External videos are not supported yet");
 			finish();
 		}
+	}
+
+	/** Loads an episode's servers and shows its details. Also used for "Next Episode". */
+	private void startEpisode(@NonNull CatalogEpisode next) {
+		this.episode = next;
+
+		autoIndex = 0;
+		skipRequested = false;
+		segments = java.util.List.of();
+		currentSegment = null;
+		binding.skipSegment.setVisibility(View.GONE);
+
+		binding.title.setText(episode.getTitle());
+		bindPageDetails();
+		rememberEpisode();
+
+		source.getVideos(episode, new ExtensionProvider.ResponseCallback<>() {
+			@Override
+			public void onSuccess(List<CatalogVideo> catalogVideos) {
+				if(isDestroyed()) return;
+
+				runOnUiThread(() -> {
+					episode.setVideos(catalogVideos);
+
+					// The best server is already first, unless the connection is too slow for its resolution
+					autoIndex = pickForNetwork(catalogVideos);
+					playVideo(catalogVideos.get(autoIndex));
+				});
+			}
+
+			@Override
+			public void onFailure(Throwable throwable) {
+				if(isDestroyed()) return;
+
+				var error = new ExceptionDescriptor(throwable);
+				Log.e(TAG, "Failed to load videos list!", throwable);
+
+				toast(error.getTitle(PlayerActivity.this), 1);
+				finish();
+			}
+		});
+	}
+
+	/** The Library keeps track of the last episode, also when it was reached through "Next Episode". */
+	private void rememberEpisode() {
+		if(globalId == null || episode == null) return;
+		var number = episode.getNumber();
+		var id = globalId;
+
+		new Thread(() -> {
+			try {
+				var dao = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao();
+				var progress = dao.get(id);
+				if(progress == null) return;
+
+				progress.lastEpisode = number;
+				dao.insert(progress);
+			} catch(Exception ignored) {}
+		}, "player-remember").start();
+	}
+
+	// ---------------------------------------------------------------- page (portrait) / fullscreen (landscape)
+
+	private boolean isFullscreen() {
+		return getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+	}
+
+	private int dp(int value) {
+		return (int) android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics());
+	}
+
+	private static String cleanTitle(@Nullable String title) {
+		return title == null ? "" : title.trim().replaceFirst("^\\d+[.:)\\s-]+\\s*", "");
+	}
+
+	private void setupPage() {
+		page.allEpisodes.setOnClickListener(v -> finish());
+		page.episodeDownload.setOnClickListener(v -> com.mrboomdev.awery.util.Toasts.info(this, "Download is coming soon"));
+
+		page.episodeMore.setOnClickListener(v -> {
+			var menu = new android.widget.PopupMenu(this, v);
+			menu.getMenu().add(0, 0, 0, "Share");
+
+			menu.setOnMenuItemClickListener(item -> {
+				var text = (seriesTitle == null ? "" : seriesTitle + " - ") + (episode != null ? episode.getTitle() : "");
+				startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null));
+				return true;
+			});
+
+			menu.show();
+		});
+
+		setupButton(binding.fullscreen, () -> {
+			var toLandscape = !isFullscreen();
+			setRequestedOrientation(toLandscape
+					? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+					: android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
+
+			// Back to following the sensor once the switch has happened
+			runDelayed(() -> {
+				if(!isDestroyed()) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+			}, 1500);
+		});
+
+		getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+			@Override
+			public void handleOnBackPressed() {
+				// Fullscreen goes back to the page first
+				if(isFullscreen()) {
+					setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
+					runDelayed(() -> {
+						if(!isDestroyed()) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+					}, 1500);
+				} else finish();
+			}
+		});
+
+		applyLayoutForOrientation();
+	}
+
+	private void bindPageDetails() {
+		if(page == null || episode == null) return;
+
+		page.episodeSeries.setText(seriesTitle == null ? "" : seriesTitle);
+		page.episodeSeries.setVisibility(seriesTitle == null ? View.GONE : View.VISIBLE);
+
+		var name = cleanTitle(episode.getTitle());
+		page.episodeTitle.setText("E" + (int) episode.getNumber() + (name.isEmpty() ? "" : " - " + name));
+
+		var description = episode.getDescription();
+		page.episodeDescription.setText(description == null ? ""
+				: android.text.Html.fromHtml(description, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim());
+		page.episodeDescription.setVisibility(page.episodeDescription.getText().length() == 0 ? View.GONE : View.VISIBLE);
+
+		var meta = new StringBuilder();
+		if(episode.getMeta() != null && !episode.getMeta().isBlank()) meta.append("\u2022 ").append(episode.getMeta().trim());
+		page.episodeMeta.setText(meta);
+
+		// The next one in the list
+		CatalogEpisode following = null;
+
+		if(episodes != null) {
+			for(var candidate : episodes) {
+				if(candidate.getNumber() > episode.getNumber()
+						&& (following == null || candidate.getNumber() < following.getNumber())) following = candidate;
+			}
+		}
+
+		if(following == null) {
+			page.nextSection.setVisibility(View.GONE);
+			return;
+		}
+
+		var target = following;
+		page.nextSection.setVisibility(View.VISIBLE);
+		page.nextTitle.setText((int) target.getNumber() + ". " + cleanTitle(target.getTitle()));
+
+		var duration = target.getMeta() == null ? "" : target.getMeta().trim();
+		page.nextDuration.setText(duration);
+		page.nextDuration.setVisibility(duration.isEmpty() ? View.GONE : View.VISIBLE);
+
+		var art = target.getBanner() != null ? target.getBanner() : seriesArt;
+		if(art != null) Glide.with(page.nextArt).load(art).into(page.nextArt);
+		else page.nextArt.setImageDrawable(null);
+
+		page.nextCard.setOnClickListener(v -> {
+			if(player != null) player.stop();
+			startEpisode(target);
+		});
+	}
+
+	/** Portrait: the video on a 16:9 stage with the details below. Landscape: the video fills the screen. */
+	private void applyLayoutForOrientation() {
+		if(page == null) return;
+
+		var landscape = isFullscreen();
+		var controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+		controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+
+		if(landscape) controller.hide(UI_INSETS);
+		else {
+			controller.show(UI_INSETS);
+			controller.setAppearanceLightStatusBars(false);
+		}
+
+		page.detailsPanel.setVisibility(landscape ? View.GONE : View.VISIBLE);
+
+		var params = page.playerHolder.getLayoutParams();
+		params.height = landscape ? ViewGroup.LayoutParams.MATCH_PARENT : (int) (getResources().getDisplayMetrics().widthPixels * 9f / 16f);
+		page.playerHolder.setLayoutParams(params);
+
+		page.getRoot().setBackgroundColor(landscape ? Color.BLACK : Color.BLACK);
+
+		// Smaller controls on the small stage
+		resizeControl(binding.pause, landscape ? 125 : 64, landscape ? 25 : 14);
+		resizeControl(binding.previous, landscape ? 110 : 52, landscape ? 25 : 12);
+		resizeControl(binding.next, landscape ? 110 : 52, landscape ? 25 : 12);
+
+		applyInsets();
+	}
+
+	private void resizeControl(@NonNull View view, int sizeDp, int paddingDp) {
+		var params = view.getLayoutParams();
+		params.width = dp(sizeDp);
+		params.height = dp(sizeDp);
+		view.setLayoutParams(params);
+		view.setPadding(dp(paddingDp), dp(paddingDp), dp(paddingDp), dp(paddingDp));
+	}
+
+	private void applyInsets() {
+		if(page == null) return;
+		var landscape = isFullscreen();
+
+		if(lastInsets == null) return;
+
+		if(landscape) {
+			page.getRoot().setPadding(0, 0, 0, 0);
+			ViewUtil.setLeftMargin(binding.exit, lastInsets.left);
+			ViewUtil.setLeftMargin(binding.slider, lastInsets.left);
+			ViewUtil.setLeftMargin(binding.bottomControls, lastInsets.left);
+			ViewUtil.setBottomMargin(binding.slider, lastInsets.bottom);
+		} else {
+			// Below the status bar, the list of details leaves room for the navigation bar
+			page.getRoot().setPadding(lastInsets.left, lastInsets.top, lastInsets.right, 0);
+			page.detailsPanel.setPadding(0, 0, 0, lastInsets.bottom + dp(16));
+			ViewUtil.setLeftMargin(binding.exit, 0);
+			ViewUtil.setLeftMargin(binding.slider, 0);
+			ViewUtil.setLeftMargin(binding.bottomControls, 0);
+			ViewUtil.setBottomMargin(binding.slider, 0);
+		}
+	}
+
+	@Override
+	public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+		super.onConfigurationChanged(newConfig);
+		applyLayoutForOrientation();
 	}
 
 	private void setupPip() {
@@ -895,17 +1127,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	}
 
 	private void applyFullscreen() {
-		var controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-		controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-		controller.hide(UI_INSETS);
-
 		ViewUtil.setOnApplyInsetsListener(getWindow().getDecorView(), insets -> {
-			var systemInsets = insets.getInsets(UI_INSETS);
-
-			ViewUtil.setLeftMargin(binding.exit, systemInsets.left);
-			ViewUtil.setLeftMargin(binding.slider, systemInsets.left);
-			ViewUtil.setLeftMargin(binding.bottomControls, systemInsets.left);
-			ViewUtil.setBottomMargin(binding.slider, systemInsets.bottom);
+			lastInsets = insets.getInsets(UI_INSETS);
+			applyInsets();
 		});
 	}
 

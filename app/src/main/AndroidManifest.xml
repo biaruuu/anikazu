@@ -99,7 +99,7 @@
             android:name=".ui.activity.player.PlayerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:supportsPictureInPicture="true"
-            android:screenOrientation="userLandscape"
+            android:screenOrientation="fullUser"
             android:windowSoftInputMode="adjustPan"
             android:exported="true"
             tools:ignore="DiscouragedApi" />
@@ -122,10 +122,6 @@
             android:name=".ui.activity.LoginActivity"
             android:windowSoftInputMode="adjustPan"
             android:launchMode="singleInstance"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.activity.EpisodeActivity"
             android:exported="false" />
 
         <activity

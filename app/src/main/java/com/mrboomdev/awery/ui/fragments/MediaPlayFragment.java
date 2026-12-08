@@ -128,9 +128,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		startPlayback(requireContext(), media, selectedSource, episode, episodes);
 	}
 
-	/** Opens the episode's page (artwork, details, the next episode), the player starts from there. */
+	/** The player is the episode's page: video on top, details and the next episode below. */
 	private void openEpisodePage(@NonNull CatalogEpisode episode, @NonNull ArrayList<CatalogEpisode> episodes) {
-		com.mrboomdev.awery.ui.activity.EpisodeActivity.open(requireContext(), media, selectedSource, episode, episodes);
+		startPlayback(requireContext(), media, selectedSource, episode, episodes);
 	}
 
 	/** Starts the player and remembers the episode in the Library. */
@@ -146,6 +146,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		var intent = new Intent(context, PlayerActivity.class);
 		intent.putExtra("episode", episode);
 		intent.putParcelableArrayListExtra("episodes", episodes);
+		intent.putExtra("series", media.getTitle());
+		intent.putExtra("global_id", media.globalId);
+		intent.putExtra("series_art", media.getBestBanner());
 		if(!(context instanceof android.app.Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 		context.startActivity(intent);
 
@@ -558,7 +561,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			var icon = androidx.core.content.ContextCompat.getDrawable(requireContext(),
 					saved ? R.drawable.ic_bookmark_filled : R.drawable.ic_bookmark_outlined);
 
-			binding.actionBookmark.setIcon(icon);
+			// "+ My List" until it is saved, then the filled bookmark
+			binding.actionBookmark.setIcon(saved ? icon : androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.ic_add));
+			binding.actionBookmark.setText(saved ? "In My List" : "My List");
 			if(barBookmark != null) barBookmark.setIcon(icon);
 		});
 	}
@@ -574,7 +579,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			runOnUiThread(() -> {
 				if(!isAdded()) return;
 
-				Glide.with(binding.heroLogo).load(url)
+				Glide.with(binding.heroLogo).load(url).override(900, 360)
 						.listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
 							@Override
 							public boolean onLoadFailed(@Nullable com.bumptech.glide.load.engine.GlideException e, Object model, @NonNull com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
@@ -631,9 +636,8 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			binding.heroStars.setVisibility(View.GONE);
 		}
 
-		var format = new StringBuilder(media.type == CatalogMedia.MediaType.MOVIE ? "Movie" : "TV");
-		if(media.releaseDate != null) format.append(" · ").append(media.releaseDate.get(java.util.Calendar.YEAR));
-		binding.heroFormat.setText(format);
+		// Rectangular quality badge like the age rating on Crunchyroll, the year goes with the status
+		binding.heroFormat.setText("HD");
 
 		var status = media.status == null ? "" : switch(media.status) {
 			case ONGOING -> "Airing";
@@ -644,8 +648,10 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			default -> "";
 		};
 
-		binding.heroStatus.setText("\u2022 " + status);
-		binding.heroStatus.setVisibility(status.isEmpty() ? View.GONE : View.VISIBLE);
+		var year = media.releaseDate != null ? String.valueOf(media.releaseDate.get(java.util.Calendar.YEAR)) : "";
+		var statusLine = (year.isEmpty() ? "" : year) + (year.isEmpty() || status.isEmpty() ? "" : " \u2022 ") + status;
+		binding.heroStatus.setText("\u2022 " + statusLine);
+		binding.heroStatus.setVisibility(statusLine.isEmpty() ? View.GONE : View.VISIBLE);
 
 		var genres = media.genres != null && !media.genres.isEmpty()
 				? String.join(", ", media.genres.subList(0, Math.min(3, media.genres.size()))) : "";
@@ -824,10 +830,8 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			runOnUiThread(() -> {
 				if(!isAdded()) return;
 
-				Glide.with(binding.heroImage).load(url)
-						.override(1080, 1350).placeholder(binding.heroImage.getDrawable())
-						.transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(400))
-						.into(binding.heroImage);
+				// Plain load: a crossfade keeps the old (recycled) bitmap around and crashes while drawing
+				Glide.with(binding.heroImage).load(url).override(1080, 1350).into(binding.heroImage);
 			});
 		}, "details-hd-hero").start();
 	}
