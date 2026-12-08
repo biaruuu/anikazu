@@ -22,6 +22,14 @@ public class ThemeManager {
 	 * Older versions saved other palettes, light mode and Material You, those are reset once.
 	 */
 	public static void applyDefaultsOnce(Context context) {
+		try {
+			applyDefaultsOnceImpl(context);
+		} catch(Throwable t) {
+			android.util.Log.e("ThemeManager", "Failed to apply the default theme settings", t);
+		}
+	}
+
+	private static void applyDefaultsOnceImpl(Context context) {
 		var prefs = AwerySettings.getInstance(context);
 
 		if(prefs.contains(DEFAULTS_VERSION_KEY) && prefs.getInt(DEFAULTS_VERSION_KEY, 0) >= DEFAULTS_VERSION) {
@@ -49,6 +57,15 @@ public class ThemeManager {
 	}
 
 	public static void apply(Activity activity, Bitmap bitmap) {
+		try {
+			applyImpl(activity);
+		} catch(Throwable t) {
+			android.util.Log.e("ThemeManager", "Failed to apply the theme", t);
+			activity.setTheme(DEFAULT_THEME.getRes());
+		}
+	}
+
+	private static void applyImpl(Activity activity) {
 		var prefs = AwerySettings.getInstance(activity);
 		Theme theme = DEFAULT_THEME;
 

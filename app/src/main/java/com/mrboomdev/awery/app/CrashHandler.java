@@ -87,7 +87,7 @@ public class CrashHandler {
 			case NATIVE -> "Something REALLY TERRIBLE has happened O_O";
 		};
 
-		toast(text, 1);
+		toast(text + summarize(type, message), 1);
 
 		if(type != CrashType.ANR && type != CrashType.ANR_FAST) {
 			var crashFile = new File(getAnyContext().getExternalFilesDir(null), "crash.txt");
@@ -110,6 +110,36 @@ public class CrashHandler {
 		}
 	}
 	
+	/** The first lines of the error, so a screenshot of the toast is enough to find the cause. */
+	@NonNull
+	private static String summarize(@NonNull CrashType type, String message) {
+		if(type != CrashType.JAVA || message == null) return "";
+
+		try {
+			var out = new StringBuilder();
+			var frames = 0;
+			var causes = 0;
+
+			for(var line : message.split("\\n")) {
+				var trimmed = line.trim();
+
+				if(trimmed.startsWith("Caused by:") || (causes == 0 && out.length() == 0 && trimmed.contains("Exception")) || (causes == 0 && trimmed.startsWith("java.") )) {
+					out.append("\n").append(trimmed.length() > 160 ? trimmed.substring(0, 160) : trimmed);
+					causes++;
+				} else if(trimmed.startsWith("at com.mrboomdev") && frames < 3) {
+					out.append("\n").append(trimmed.length() > 120 ? trimmed.substring(0, 120) : trimmed);
+					frames++;
+				}
+
+				if(out.length() > 700) break;
+			}
+
+			return out.toString();
+		} catch(Throwable t) {
+			return "";
+		}
+	}
+
 	public static void showErrorDialog(Context context, Throwable throwable) {
 		if(throwable instanceof MaybeNotBadException e) {
 			if(!e.isBad()) {

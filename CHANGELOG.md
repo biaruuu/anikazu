@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.2
+
+- The theme setup can no longer take the app down: if anything goes wrong it falls back to the Blue theme
+- When the app crashes, the message now shows the error and where it happened, so it can be fixed
+
 ## 1.18.1
 
 - Fixed the crash on opening the app: the theme default read the settings file before the app had finished starting
