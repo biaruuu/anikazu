@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.3
+
+- Fixed the crash on opening the app. The blue and pink themes broke the bottom navigation bar; it was found by running the app in an emulator
+- Splash screen: black background and a Crunchyroll-style animation (the logo pops, then grows and fades into the app)
+
 ## 1.18.2
 
 - The theme setup can no longer take the app down: if anything goes wrong it falls back to the Blue theme
