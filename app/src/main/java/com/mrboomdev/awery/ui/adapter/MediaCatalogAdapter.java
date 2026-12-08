@@ -137,10 +137,11 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 			this.item = item;
 
 			binding.title.setText(item.getTitle());
-			binding.ongoing.setVisibility(item.status == CatalogMedia.MediaStatus.ONGOING ? View.VISIBLE : View.GONE);
+			binding.ongoing.setVisibility(View.GONE);
 
 			binding.scoreWrapper.setVisibility(View.GONE);
 			binding.cardLogo.setVisibility(View.GONE);
+			binding.cardTitleArt.setVisibility(View.GONE);
 			binding.logoScrim.setVisibility(View.GONE);
 			binding.ribbon.setVisibility(View.GONE);
 			binding.audio.setText("");
@@ -163,8 +164,15 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 
 				binding.audio.setText(extras.audio() == null ? "" : extras.audio());
 
-				if(extras.logo() != null) {
-					binding.logoScrim.setVisibility(View.VISIBLE);
+				// Every card gets title artwork: TMDB's logo, or the title set as bold text when there is none
+				binding.logoScrim.setVisibility(View.VISIBLE);
+
+				if(extras.logo() == null) {
+					binding.cardLogo.setVisibility(View.GONE);
+					binding.cardTitleArt.setText(item.getTitle());
+					binding.cardTitleArt.setVisibility(View.VISIBLE);
+				} else {
+					binding.cardTitleArt.setVisibility(View.GONE);
 					binding.cardLogo.setVisibility(View.VISIBLE);
 
 					try {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.2
+
+- Watch page: choose between Japanese (Sub) and English (Dub) with a toggle; the choice is remembered and switches the stream without leaving the episode (a side is greyed out when that audio is not available)
+- Every card has title artwork: the TMDB logo, or the title as bold text when TMDB has none (a failed lookup is retried once)
+- Removed the green "airing" dot from home cards
+
 ## 1.17.1
 
 - "Dub | Sub" now comes from the community MAL-Dubs list (exact, by MyAnimeList id), with "Partial Dub | Sub" for incomplete dubs and "Sub" otherwise; Anikoto is only the fallback when a title has no MAL id

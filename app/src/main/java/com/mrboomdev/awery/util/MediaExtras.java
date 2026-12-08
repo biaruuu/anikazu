@@ -52,8 +52,17 @@ public final class MediaExtras {
 		POOL.execute(() -> {
 			String logo = null, rating = null, audio = null;
 
-			try { logo = TitleLogo.find(app, media.titles); } catch(Exception ignored) {}
-			try { rating = TitleLogo.rating(app, media.titles); } catch(Exception ignored) {}
+			var titles = new java.util.ArrayList<String>();
+			if(media.getTitle() != null) titles.add(media.getTitle());
+			for(var title : media.titles) if(title != null && !titles.contains(title)) titles.add(title);
+
+			// A failed request is not remembered, so one more try before giving up on the artwork
+			for(int attempt = 0; attempt < 2 && logo == null; attempt++) {
+				try { logo = TitleLogo.find(app, titles); } catch(Exception ignored) {}
+				if(logo == null && attempt == 0) try { Thread.sleep(800); } catch(InterruptedException ignored) {}
+			}
+
+			try { rating = TitleLogo.rating(app, titles); } catch(Exception ignored) {}
 			// The MAL-Dubs list is exact, Anikoto's episode list is the fallback for titles without a MAL id
 			try { audio = DubList.label(app, media); } catch(Exception ignored) {}
 			if(audio == null) try { audio = AudioInfo.find(app, media.titles); } catch(Exception ignored) {}
@@ -61,7 +70,7 @@ public final class MediaExtras {
 			if(rating == null) rating = estimate(media);
 
 			var result = new Extras(logo, rating, audio);
-			if(logo != null || audio != null) CACHE.put(key, result);
+			if(logo != null && audio != null) CACHE.put(key, result);
 			MAIN.post(() -> callback.accept(result));
 		});
 	}

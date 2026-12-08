@@ -115,6 +115,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	protected int doubleTapSeek, bigSeek;
 	private boolean autoSkip = true, autoPlay = true, autoNext = true, holdAutoPlay, firstPlayback = true;
 	@Nullable private CatalogEpisode nextEpisode;
+	private boolean updatingAudio;
 	private final java.util.Set<Object> autoSkipped = new java.util.HashSet<>();
 	protected GesturesMode gesturesMode;
 	private MediaItem videoItem;
@@ -600,6 +601,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			if(!audio.isEmpty()) line.append("\u2022 ").append(audio);
 			if(!duration.isEmpty()) line.append(line.length() > 0 ? " \u2022 " : "\u2022 ").append(duration);
 			page.episodeMeta.setText(com.mrboomdev.awery.util.Diamonds.format(line.toString()));
+			bindAudioToggle();
 		}
 
 		if(episode != null && episode.getVideos() != null) {
@@ -867,6 +869,15 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	private void setupPage() {
 		page.allEpisodes.setOnClickListener(v -> finish());
+
+		// Sub (Japanese) or English dub, remembered for the next episodes
+		page.audioToggle.addOnButtonCheckedListener((group, id, checked) -> {
+			if(!checked || updatingAudio || episode == null || episode.getVideos() == null || episode.getVideos().isEmpty()) return;
+
+			setAudioPreference(id == com.mrboomdev.awery.R.id.audio_dub ? "dub" : "sub");
+			var videos = episode.getVideos();
+			playVideo(videos.get(pickForNetwork(videos)));
+		});
 		page.episodeDownload.setOnClickListener(v -> com.mrboomdev.awery.util.Toasts.info(this, "Download is coming soon"));
 
 		page.episodeMore.setOnClickListener(v -> {
@@ -911,6 +922,32 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		runDelayed(() -> {
 			if(!isDestroyed() && !isFullscreen()) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
 		}, 1500);
+	}
+
+	/** Shows which audios this episode has and which one is playing. */
+	private void bindAudioToggle() {
+		if(page == null || episode == null) return;
+
+		var videos = episode.getVideos();
+		var hasSub = false;
+		var hasDub = false;
+
+		if(videos != null) {
+			for(var item : videos) {
+				if(isDubTitle(item.getTitle())) hasDub = true;
+				else hasSub = true;
+			}
+		}
+
+		page.audioToggle.setVisibility(hasSub || hasDub ? View.VISIBLE : View.GONE);
+		page.audioSub.setEnabled(hasSub);
+		page.audioDub.setEnabled(hasDub);
+
+		var dub = video != null ? isDubTitle(video.getTitle()) : "dub".equals(audioPreference());
+
+		updatingAudio = true;
+		page.audioToggle.check(dub ? com.mrboomdev.awery.R.id.audio_dub : com.mrboomdev.awery.R.id.audio_sub);
+		updatingAudio = false;
 	}
 
 	private void bindPageDetails() {
