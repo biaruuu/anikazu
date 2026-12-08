@@ -32,7 +32,8 @@ public class ThemeManager {
 		prefs.setBoolean(AwerySettings.theme.USE_MATERIAL_YOU, false);
 		prefs.setBoolean(AwerySettings.theme.USE_OLED, false);
 
-		var saved = prefs.getString(AwerySettings.theme.THEME_PALLET);
+		// Read the stored value directly: the settings map can not be parsed this early on startup
+		var saved = prefs.getString(AwerySettings.theme.THEME_PALLET, null);
 		if(!"PINK".equals(saved)) prefs.setString(AwerySettings.theme.THEME_PALLET, DEFAULT_THEME.name());
 
 		prefs.setInt(DEFAULTS_VERSION_KEY, DEFAULTS_VERSION);
@@ -52,7 +53,7 @@ public class ThemeManager {
 		Theme theme = DEFAULT_THEME;
 
 		try {
-			theme = Theme.valueOf(prefs.getString(AwerySettings.theme.THEME_PALLET));
+			theme = Theme.valueOf(prefs.getString(AwerySettings.theme.THEME_PALLET, DEFAULT_THEME.name()));
 		} catch(Exception e) {
 			prefs.setString(AwerySettings.theme.THEME_PALLET, theme.name());
 		}

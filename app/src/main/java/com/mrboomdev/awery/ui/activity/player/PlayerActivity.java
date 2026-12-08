@@ -569,7 +569,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			} catch(ActivityNotFoundException e) {
 				new DialogBuilder(this)
 						.setTitle("Can't play torrents")
-						.setMessage("Sorry, but Awery doesn't support torrents playback at this time. You can try installing a third-party torrent player to play this type of file.")
+						.setMessage("Sorry, but Anikazu doesn't support torrents playback at this time. You can try installing a third-party torrent player to play this type of file.")
 						.setPositiveButton("Ok", dialog -> {
 							dialog.dismiss();
 							finish();

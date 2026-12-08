@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.1
+
+- Fixed the crash on opening the app: the theme default read the settings file before the app had finished starting
+- Pink now stays selected after a restart
+- The crash screen, the ANR messages, update notifications and the torrent message say Anikazu instead of Awery
+- The status bar icons are light on the dark UI
+
 ## 1.18.0
 
 - New colors: Blue is the default accent (the Crunchyroll orange of Anikazu) and Pink is the second choice. Both are tuned for a dark UI

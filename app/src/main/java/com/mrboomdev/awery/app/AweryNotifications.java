@@ -65,7 +65,7 @@ public class AweryNotifications {
 		DOWNLOAD_PREPARE("download_prepare", "Preparing for download", Group.DOWNLOADS, NotificationManagerCompat.IMPORTANCE_MIN),
 		DOWNLOAD_FAILED("download_failed", "Download failed", Group.DOWNLOADS, NotificationManagerCompat.IMPORTANCE_DEFAULT),
 		DOWNLOAD_FINISHED("download_finished", "Download finished", Group.DOWNLOADS, NotificationManagerCompat.IMPORTANCE_DEFAULT),
-		APP_UPDATE("app_update", "Awery update is available", Group.UPDATES, NotificationManagerCompat.IMPORTANCE_LOW),
+		APP_UPDATE("app_update", "Anikazu update is available", Group.UPDATES, NotificationManagerCompat.IMPORTANCE_LOW),
 		EXTENSION_UPDATE("extension_update", "Extension update is available", Group.UPDATES, NotificationManagerCompat.IMPORTANCE_LOW),
 		PLAYER_CONTROLS("player_controls", "Player controls", null, NotificationManagerCompat.IMPORTANCE_MIN);
 

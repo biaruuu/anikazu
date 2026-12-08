@@ -75,15 +75,15 @@ public class CrashHandler {
 
 	private static void handleError(@NonNull CrashType type, String message) {
 		var text = switch(type) {
-			case ANR -> "Awery isn't responding for a long time ._.";
+			case ANR -> "Anikazu isn't responding for a long time ._.";
 
 			case ANR_FAST -> {
-				toast("Awery isn't responding. Trying to restart ._.", 1);
+				toast("Anikazu isn't responding. Trying to restart ._.", 1);
 				restartApp();
 				yield null;
 			}
 
-			case JAVA -> "Awery has crashed :(";
+			case JAVA -> "Anikazu has crashed :(";
 			case NATIVE -> "Something REALLY TERRIBLE has happened O_O";
 		};
 
@@ -217,7 +217,7 @@ public class CrashHandler {
 				}
 
 				var content = context.getString(R.string.please_report_bug_app) + "\n\n" + message.trim();
-				showErrorDialogImpl(context, "Awery has crashed!", content, crashFile);
+				showErrorDialogImpl(context, "Anikazu has crashed!", content, crashFile);
 			}
 		} catch(Throwable e) {
 			Log.e(TAG, "Failed to read a crash file!", e);
