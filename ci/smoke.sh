@@ -12,4 +12,6 @@ for round in 1 2; do
   adb exec-out screencap -p > screen$round.png || true
 done
 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top.log || true
+for f in crash1.log runtime1.log crash2.log runtime2.log top.log; do echo "=== $f ==="; head -c 6000 $f; done
+adb logcat -d | grep -iE "anikazu|awery" | grep -E " E | W " | head -40
 exit 0
