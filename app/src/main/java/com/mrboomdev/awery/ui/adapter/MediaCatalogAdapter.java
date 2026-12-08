@@ -160,28 +160,22 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 				Log.e(TAG, "Failed to load a poster", e);
 			}
 
-			// The title artwork on the poster and "Dub | Sub" underneath, like Crunchyroll
+			// The title artwork on the poster and "Dub | Sub" underneath. Something shows at once, the real data replaces it
+			binding.logoScrim.setVisibility(View.VISIBLE);
+
+			var known = com.mrboomdev.awery.util.MediaExtras.quick(item);
+			binding.audio.setText(known.audio());
+			com.mrboomdev.awery.util.MediaExtras.bindLogo(binding.cardLogo, binding.cardTitleArt, item.getTitle(), known.logo());
+
 			com.mrboomdev.awery.util.MediaExtras.load(binding.getRoot().getContext(), item, extras -> {
 				if(item != ViewHolder.this.item) return;
 
-				binding.audio.setText(extras.audio() == null ? "" : extras.audio());
-
-				// Every card gets title artwork: TMDB's logo, or the title set as bold text when there is none
+				binding.audio.setText(extras.audio() == null ? "Subtitled" : extras.audio());
 				binding.logoScrim.setVisibility(View.VISIBLE);
 
-				if(extras.logo() == null) {
-					binding.cardLogo.setVisibility(View.GONE);
-					binding.cardTitleArt.setText(item.getTitle());
-					binding.cardTitleArt.setVisibility(View.VISIBLE);
-				} else {
-					binding.cardTitleArt.setVisibility(View.GONE);
-					binding.cardLogo.setVisibility(View.VISIBLE);
-
-					try {
-						Glide.with(binding.cardLogo).load(extras.logo()).override(400, 160).into(binding.cardLogo);
-					} catch(IllegalArgumentException e) {
-						Log.e(TAG, "Failed to load a title logo", e);
-					}
+				// Every card gets title artwork: TMDB's logo, or the title set as bold text when there is none
+				if(!java.util.Objects.equals(extras.logo(), known.logo()) || extras.logo() == null) {
+					com.mrboomdev.awery.util.MediaExtras.bindLogo(binding.cardLogo, binding.cardTitleArt, item.getTitle(), extras.logo());
 				}
 			});
 

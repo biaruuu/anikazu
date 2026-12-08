@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.5
+
+- Title logo and Dub | Sub now show on every card: a card shows its title and a first guess at once, and the real data replaces it as soon as it arrives. If a logo image can't be downloaded, the title is shown as bold text instead of an empty space
+- A lookup that failed (no connection, AniList rate limit) is no longer saved as "Subtitled"; it is tried again
+- The MyAnimeList ids of a whole row are fetched with one AniList request, so the Dub | Sub labels are ready sooner and use far fewer requests
+- Real time: saved logos, ratings and dub info are shown instantly but looked up again in the background after 12 hours
+
 ## 1.18.4
 
 - AniList: answers are cached on the phone for 30 minutes, identical requests are shared, requests are paced under AniList's 90 a minute limit, and a "too many requests" answer now waits for Retry-After while the last known data is shown. This keeps the app from getting rate limited

@@ -958,19 +958,16 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			lookup.titles.add(item.title());
 			lookup.setId("anilist", String.valueOf(item.id()));
 
+			var known = com.mrboomdev.awery.util.MediaExtras.quick(lookup);
+			scrim.setVisibility(View.VISIBLE);
+			audio.setText(known.audio());
+			com.mrboomdev.awery.util.MediaExtras.bindLogo(logo, titleArt, item.title(), known.logo());
+
 			com.mrboomdev.awery.util.MediaExtras.load(requireContext(), lookup, extras -> {
 				if(root.getTag() != item || !isAdded()) return;
 
 				audio.setText(extras.audio() == null ? "Subtitled" : extras.audio());
-				scrim.setVisibility(View.VISIBLE);
-
-				if(extras.logo() == null) {
-					titleArt.setText(item.title());
-					titleArt.setVisibility(View.VISIBLE);
-				} else {
-					logo.setVisibility(View.VISIBLE);
-					Glide.with(logo).load(extras.logo()).override(400, 160).into(logo);
-				}
+				com.mrboomdev.awery.util.MediaExtras.bindLogo(logo, titleArt, item.title(), extras.logo());
 			});
 
 			holder.itemView.setOnClickListener(v -> {
