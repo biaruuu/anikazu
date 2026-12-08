@@ -198,6 +198,7 @@ public class HttpClient {
 		var cacheDir = new File(context.getCacheDir(), Constants.DIRECTORY_NET_CACHE);
 		var cache = new Cache(cacheDir, /* 10mb */ 10 * 1024 * 1024);
 		builder.cache(cache);
+		builder.addInterceptor(new AnilistGate(context.getCacheDir()));
 
 		if(AwerySettings.getInstance().getBoolean(AwerySettings.VERBOSE_NETWORK)) {
 			var httpLoggingInterceptor = new HttpLoggingInterceptor();

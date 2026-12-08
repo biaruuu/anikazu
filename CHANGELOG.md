@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.4
+
+- AniList: answers are cached on the phone for 30 minutes, identical requests are shared, requests are paced under AniList's 90 a minute limit, and a "too many requests" answer now waits for Retry-After while the last known data is shown. This keeps the app from getting rate limited
+- Title logos, age ratings and Dub | Sub are looked up for the whole list as soon as it loads, saved between launches, and the logo images are downloaded ahead of time, so they no longer wait for you to scroll
+- Splash screen: its own animation on every Android version. The logo pops in, the name slides up, then it fades into the app
+
 ## 1.18.3
 
 - Fixed the crash on opening the app. The blue and pink themes broke the bottom navigation bar; it was found by running the app in an emulator
