@@ -67,6 +67,7 @@ public class PlayerActivityController {
 					"alpha",
 					dim ? .6f : 0, 0).start();
 
+			activity.liftSubtitles(false);
 			isUiVisible = false;
 		};
 	}
@@ -127,6 +128,7 @@ public class PlayerActivityController {
 		this.isUiVisible = true;
 
 		activity.setButtonsClickability(true);
+		activity.liftSubtitles(true);
 
 		ObjectAnimator.ofFloat(
 				activity.binding.uiOverlay,

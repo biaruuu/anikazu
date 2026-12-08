@@ -140,6 +140,10 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		binding.subtitleView.setUserDefaultStyle();
 		binding.subtitleView.setUserDefaultTextSize();
+		// YouTube-like captions: white text with a soft outline, no heavy box
+		binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
+				Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
+				androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null));
 
 		var audioAttributes = new AudioAttributes.Builder()
 				.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -682,9 +686,40 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		new Thread(() -> {
 			try {
 				var found = com.mrboomdev.awery.extensions.support.anivexa.SkipTimes.fetch(this, parts[1], Integer.parseInt(parts[2]), seconds);
-				if(!isDestroyed()) runOnUiThread(() -> segments = found);
+				if(!isDestroyed()) runOnUiThread(() -> { segments = found; applySegmentMarkers(); });
 			} catch(Exception ignored) {}
 		}, "skip-times").start();
+	}
+
+	/** Breaks in the seek bar around intro / outro, like YouTube chapters. */
+	private void applySegmentMarkers() {
+		var duration = player != null ? player.getDuration() : C.TIME_UNSET;
+
+		if(segments.isEmpty() || duration == C.TIME_UNSET || duration <= 0) {
+			binding.slider.setAdGroupTimesMs(null, null, 0);
+			return;
+		}
+
+		var times = new long[segments.size() * 2];
+		var played = new boolean[times.length];
+		var count = 0;
+
+		for(var segment : segments) {
+			var start = (long) (segment.start() * 1000);
+			var end = (long) (segment.end() * 1000);
+			if(start > 500 && start < duration) times[count++] = start;
+			if(end > 500 && end < duration - 500) times[count++] = end;
+		}
+
+		binding.slider.setAdGroupTimesMs(times, played, count);
+	}
+
+	/** Captions sit at the bottom, and step up while the controls are showing. */
+	public void liftSubtitles(boolean controlsShown) {
+		binding.subtitleView.animate()
+				.translationY(controlsShown ? -dp(64) : 0)
+				.setDuration(200)
+				.start();
 	}
 
 	private void updateSkipButton() {
@@ -734,6 +769,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		autoIndex = 0;
 		skipRequested = false;
 		segments = java.util.List.of();
+		binding.slider.setAdGroupTimesMs(null, null, 0);
 		currentSegment = null;
 		binding.skipSegment.setVisibility(View.GONE);
 
@@ -1026,6 +1062,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				isVideoBuffering = false;
 
 				binding.slider.setDuration(player.getDuration());
+				applySegmentMarkers();
 				loadSkipTimes();
 
 				binding.loadingCircle.setVisibility(View.GONE);

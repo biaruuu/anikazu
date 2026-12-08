@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.2
+
+- Skip Intro / Outro is now a slim dark pill on the bottom row, no longer covering the video
+- Time pill is slimmer, fullscreen button has the dark round bubble in portrait and fullscreen
+- Subtitles sit at the bottom with a soft outline and step up while the controls are showing
+- Seek bar gets a small break at the start and end of the intro / outro, like YouTube chapters
+
 ## 1.16.1
 
 - Player restyled like YouTube: red progress bar and scrubber, dark round bubbles behind play/pause/previous/next so the picture still shows through, dark pill for the time
