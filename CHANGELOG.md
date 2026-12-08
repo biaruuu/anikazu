@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.4
+
+- Title logos: far more anime get one. The TMDB lookup now searches the full title and the title without its season, accepts animation from Japan on a weaker name match, tries up to three candidate entries, and takes a logo in any language (English first, like mjland-web does) instead of only English / Japanese
+- A lookup that found nothing is only remembered for ten minutes, and failed requests are retried up to three times, so a hiccup no longer leaves a title without artwork for the whole session
+- Hero, details page and cards share the same lookup, so they agree
+
 ## 1.17.3
 
 - Hero: the age badge and "Dub | Sub" no longer go missing (they were skipped when the data was already cached); they show at once and update when the real data arrives

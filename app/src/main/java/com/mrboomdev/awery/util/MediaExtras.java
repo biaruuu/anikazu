@@ -63,9 +63,9 @@ public final class MediaExtras {
 			for(var title : media.titles) if(title != null && !titles.contains(title)) titles.add(title);
 
 			// A failed request is not remembered, so one more try before giving up on the artwork
-			for(int attempt = 0; attempt < 2 && logo == null; attempt++) {
+			for(int attempt = 0; attempt < 3 && logo == null; attempt++) {
 				try { logo = TitleLogo.find(app, titles); } catch(Exception ignored) {}
-				if(logo == null && attempt == 0) try { Thread.sleep(800); } catch(InterruptedException ignored) {}
+				if(logo == null && attempt < 2) try { Thread.sleep(1200L * (attempt + 1)); } catch(InterruptedException ignored) {}
 			}
 
 			try { rating = TitleLogo.rating(app, titles); } catch(Exception ignored) {}

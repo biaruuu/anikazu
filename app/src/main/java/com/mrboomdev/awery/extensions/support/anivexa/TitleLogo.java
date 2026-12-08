@@ -42,17 +42,20 @@ public final class TitleLogo {
 
 		if(titles == null || titles.isEmpty()) return null;
 
-		var cacheKey = titles.get(0);
+		var cacheKey = key(titles);
 		var cached = CACHE.get(cacheKey);
 		if(cached != null) return cached.isEmpty() ? null : cached;
 
 		String found = null;
+		var any = false;
 
 		try {
-			var match = match(context, titles);
+			// The best match first, then the next ones when TMDB has no logo for it (a season entry, say)
+			for(var match : candidates(context, titles)) {
+				any = true;
 
-			if(match != null) {
-				var images = new JSONObject(get(context, "/" + match[0] + "/" + match[1] + "/images?include_image_language=en,null,ja"))
+				// Every language: an English logo is best, but any logo beats a plain title
+				var images = new JSONObject(get(context, "/" + match[0] + "/" + match[1] + "/images"))
 						.optJSONArray("logos");
 				double best = -1;
 
@@ -62,7 +65,7 @@ public final class TitleLogo {
 					if(path.isEmpty() || path.endsWith(".svg")) continue;
 
 					var language = logo.optString("iso_639_1", "");
-					double score = ("en".equals(language) ? 100 : language.isEmpty() || "null".equals(language) ? 50 : 0)
+					double score = ("en".equals(language) ? 100 : language.isEmpty() || "null".equals(language) ? 70 : "ja".equals(language) ? 50 : 10)
 							+ logo.optDouble("vote_average", 0) * 3 + Math.min(logo.optDouble("width", 0), 2000) / 1000;
 
 					if(score > best) {
@@ -70,6 +73,8 @@ public final class TitleLogo {
 						found = "https://image.tmdb.org/t/p/w780" + path;
 					}
 				}
+
+				if(found != null) break;
 			}
 
 			Log.d(TAG, "Logo for \"" + cacheKey + "\": " + found);
@@ -78,7 +83,8 @@ public final class TitleLogo {
 			return null; // Not cached, tried again next time
 		}
 
-		CACHE.put(cacheKey, found == null ? NONE : found);
+		// No TMDB entry found at all may be a hiccup, so only a real "this entry has no logo" is remembered
+		if(found != null || any) CACHE.put(cacheKey, found == null ? NONE : found);
 		return found;
 	}
 
@@ -91,7 +97,7 @@ public final class TitleLogo {
 		var key = BuildConfig.TMDB_API_KEY;
 		if(key == null || key.isBlank() || titles == null || titles.isEmpty()) return null;
 
-		var cacheKey = titles.get(0);
+		var cacheKey = key(titles);
 		var cached = ART.get(cacheKey);
 		if(cached != null) return cached.isEmpty() ? null : cached;
 
@@ -138,7 +144,7 @@ public final class TitleLogo {
 		var key = BuildConfig.TMDB_API_KEY;
 		if(key == null || key.isBlank() || titles == null || titles.isEmpty()) return null;
 
-		var cacheKey = titles.get(0);
+		var cacheKey = key(titles);
 		var cached = RATING.get(cacheKey);
 		if(cached != null) return cached.isEmpty() ? null : cached;
 
@@ -197,50 +203,90 @@ public final class TitleLogo {
 		};
 	}
 
+	private static final Map<String, Long> MISSED_AT = new ConcurrentHashMap<>();
+	private static final Map<String, List<String[]>> FOUND = new ConcurrentHashMap<>();
+
+	private static String key(List<String> titles) {
+		for(var title : titles) {
+			if(title != null && !title.isBlank()) return base(title);
+		}
+
+		return "";
+	}
+
 	/** {"tv" or "movie", id} of the TMDB entry that is this anime, or null. */
 	@Nullable
 	private static String[] match(Context context, List<String> titles) throws Exception {
-		var cacheKey = titles.get(0);
-		var known = MATCH.get(cacheKey);
-		if(known != null) return known.length == 0 ? null : known;
+		var list = candidates(context, titles);
+		return list.isEmpty() ? null : list.get(0);
+	}
+
+	/** Up to three TMDB entries that could be this anime, the likeliest first. A miss is only remembered for ten minutes. */
+	private static List<String[]> candidates(Context context, List<String> titles) throws Exception {
+		var cacheKey = key(titles);
+		var known = FOUND.get(cacheKey);
+		if(known != null) return known;
+
+		var missed = MISSED_AT.get(cacheKey);
+		if(missed != null && System.currentTimeMillis() - missed < 10 * 60 * 1000) return List.of();
 
 		var tried = new HashSet<String>();
-		String bestType = null;
-		int bestId = 0;
-		double bestScore = 0;
+		var found = new java.util.LinkedHashMap<String, double[]>(); // "type:id" -> {score}
 
-		for(var title : titles.subList(0, Math.min(5, titles.size()))) {
-			if(title == null || title.isBlank() || !tried.add(base(title))) continue;
+		for(var title : titles.subList(0, Math.min(8, titles.size()))) {
+			if(title == null || title.isBlank()) continue;
 
-			var results = new JSONObject(get(context, "/search/multi?query=" + URLEncoder.encode(title, "UTF-8")))
-					.optJSONArray("results");
+			// The full title, and the title without its season: "The Apothecary Diaries Season 2" is "The Apothecary Diaries" on TMDB
+			for(var query : new String[]{ title, base(title) }) {
+				if(query.isBlank() || !tried.add(query.toLowerCase(Locale.ROOT))) continue;
 
-			for(int i = 0; results != null && i < Math.min(8, results.length()); i++) {
-				var item = results.getJSONObject(i);
-				var type = item.optString("media_type");
-				if(!type.equals("tv") && !type.equals("movie")) continue;
+				var results = new JSONObject(get(context, "/search/multi?language=en-US&include_adult=false&query=" + URLEncoder.encode(query, "UTF-8")))
+						.optJSONArray("results");
 
-				var score = 0.0;
+				for(int i = 0; results != null && i < Math.min(10, results.length()); i++) {
+					var item = results.getJSONObject(i);
+					var type = item.optString("media_type");
+					if(!type.equals("tv") && !type.equals("movie")) continue;
 
-				for(var wanted : titles) {
-					score = Math.max(score, similarity(wanted, item.optString("name", item.optString("title"))));
-					score = Math.max(score, similarity(wanted, item.optString("original_name", item.optString("original_title"))));
-				}
+					var score = 0.0;
 
-				if(score > bestScore) {
-					bestScore = score;
-					bestId = item.optInt("id");
-					bestType = type;
+					for(var wanted : titles) {
+						score = Math.max(score, similarity(wanted, item.optString("name", item.optString("title"))));
+						score = Math.max(score, similarity(wanted, item.optString("original_name", item.optString("original_title"))));
+					}
+
+					// Anime is animation from Japan, so such an entry may be accepted on a weaker name match
+					var animation = false;
+					var genres = item.optJSONArray("genre_ids");
+					for(int g = 0; genres != null && g < genres.length(); g++) if(genres.optInt(g) == 16) animation = true;
+
+					var accepted = score >= .75 || (animation && score >= .5);
+					if(!accepted) continue;
+
+					var id = type + ":" + item.optInt("id");
+					var total = score + (animation ? .1 : 0);
+					var old = found.get(id);
+					if(old == null || old[0] < total) found.put(id, new double[]{ total });
 				}
 			}
 
-			if(bestScore >= 1) break;
+			if(found.size() >= 3) break;
 		}
 
-		// A wrong picture is worse than none, so a weak match is refused
-		var result = bestId > 0 && bestScore >= .75 ? new String[]{ bestType, String.valueOf(bestId) } : new String[0];
-		MATCH.put(cacheKey, result);
-		return result.length == 0 ? null : result;
+		var sorted = new ArrayList<>(found.entrySet());
+		sorted.sort((x, y) -> Double.compare(y.getValue()[0], x.getValue()[0]));
+
+		var result = new ArrayList<String[]>();
+
+		for(var entry : sorted) {
+			if(result.size() >= 3) break;
+			result.add(entry.getKey().split(":"));
+		}
+
+		if(result.isEmpty()) MISSED_AT.put(cacheKey, System.currentTimeMillis());
+		else FOUND.put(cacheKey, result);
+
+		return result;
 	}
 
 	/** Lower case words with the season markers cut off, "Edgerunners 2nd Season" becomes "edgerunners". */
