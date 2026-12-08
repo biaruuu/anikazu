@@ -10,32 +10,6 @@
       "icon": "ic_round_palette_24",
       "items": [
         {
-          "key": "use_material_you",
-          "type": "boolean",
-          "restart": true,
-          "title": "use_material_you",
-          "icon": "ic_round_auto_awesome_24",
-          "description": "material_you_description",
-          "show_if": "material_you"
-        },
-        {
-          "key": "dark_theme",
-          "type": "boolean",
-          "restart": true,
-          "boolean_value": true,
-          "title": "dark_theme",
-          "icon": "ic_sharp_dark_mode",
-          "description": "dark_theme_description"
-        },
-        {
-          "key": "amoled",
-          "type": "boolean",
-          "restart": true,
-          "title": "amoled",
-          "icon": "ic_round_brightness_medium_24",
-          "description": "amoled_theme_description"
-        },
-        {
           "key": "use_source_theme",
           "type": "boolean",
           "title": "use_unique_theme_for_each_item",
@@ -46,34 +20,18 @@
           "key": "pallet",
           "type": "select",
           "restart": true,
-          "string_value": "MONOCHROME",
+          "string_value": "BLUE",
           "title": "color_palette",
           "icon": "ic_round_palette_24",
           "description": "${VALUE_TITLE}",
           "items": [
             {
-              "key": "MONOCHROME",
-              "title": "monochrome"
-            },
-            {
-              "key": "RED",
-              "title": "red"
-            },
-            {
               "key": "PINK",
               "title": "pink"
             },
             {
-              "key": "PURPLE",
-              "title": "purple"
-            },
-            {
               "key": "BLUE",
               "title": "blue"
-            },
-            {
-              "key": "GREEN",
-              "title": "green"
             }
           ]
         }

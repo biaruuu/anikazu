@@ -229,8 +229,8 @@ public class AweryApp extends Application {
 		// Dark theme and the monochrome palette are the defaults
 		com.mrboomdev.awery.ui.ThemeManager.applyDefaultsOnce(this);
 
-		var isDarkModeEnabled = AwerySettings.getInstance(this)
-				.getBoolean(AwerySettings.theme.DARK_THEME);
+		// Always dark, there is no light theme any more
+		var isDarkModeEnabled = true;
 
 		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			((UiModeManager) getSystemService(UI_MODE_SERVICE))

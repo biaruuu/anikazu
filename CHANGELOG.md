@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.0
+
+- New colors: Blue is the default accent (the Crunchyroll orange of Anikazu) and Pink is the second choice. Both are tuned for a dark UI
+- The app is always dark now. Light, monochrome, Material You and AMOLED options were removed
+- More Like This: cards now show the TMDB title logo (bold title when there is none) and "Dub | Sub" or "Subtitled", like the home cards
+
 ## 1.17.5
 
 - Hero: a second, stronger fade behind the details so the genres and the synopsis can always be read, even on bright artwork

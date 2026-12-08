@@ -918,38 +918,25 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		@NonNull
 		@Override
 		public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-			var column = new android.widget.LinearLayout(parent.getContext());
-			column.setOrientation(android.widget.LinearLayout.VERTICAL);
-			column.setPadding(dpPx(6), dpPx(6), dpPx(6), dpPx(10));
+			var root = android.view.LayoutInflater.from(parent.getContext())
+					.inflate(com.mrboomdev.awery.R.layout.item_similar, parent, false);
 
-			var poster = new ImageView(parent.getContext());
-			poster.setId(android.R.id.icon);
-			poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-			poster.setBackgroundColor(0x22808080);
-			column.addView(poster, new android.widget.LinearLayout.LayoutParams(
-					ViewGroup.LayoutParams.MATCH_PARENT, 0));
-
-			var name = new android.widget.TextView(parent.getContext());
-			name.setId(android.R.id.text1);
-			name.setMaxLines(2);
-			name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-			name.setTextSize(12);
-			name.setPadding(0, dpPx(6), 0, 0);
-			name.setTextColor(com.mrboomdev.awery.app.AweryApp.resolveAttrColor(parent.getContext(), android.R.attr.textColorPrimary));
-			column.addView(name, new android.widget.LinearLayout.LayoutParams(
-					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-			column.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+			root.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
 					ViewGroup.LayoutParams.WRAP_CONTENT));
 
-			return new RecyclerView.ViewHolder(column) {};
+			return new RecyclerView.ViewHolder(root) {};
 		}
 
 		@Override
 		public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
 			var item = items.get(position);
-			var poster = (ImageView) holder.itemView.findViewById(android.R.id.icon);
-			var name = (android.widget.TextView) holder.itemView.findViewById(android.R.id.text1);
+			var root = holder.itemView;
+			var poster = (ImageView) root.findViewById(com.mrboomdev.awery.R.id.similar_poster);
+			var name = (android.widget.TextView) root.findViewById(com.mrboomdev.awery.R.id.similar_name);
+			var audio = (android.widget.TextView) root.findViewById(com.mrboomdev.awery.R.id.similar_audio);
+			var scrim = root.findViewById(com.mrboomdev.awery.R.id.similar_scrim);
+			var logo = (ImageView) root.findViewById(com.mrboomdev.awery.R.id.similar_logo);
+			var titleArt = (android.widget.TextView) root.findViewById(com.mrboomdev.awery.R.id.similar_title_art);
 
 			// 2:3 poster, sized from the real column width once laid out
 			var columnWidth = getResources().getDimension(com.mrboomdev.awery.R.dimen.similar_min_column);
@@ -958,7 +945,33 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			poster.getLayoutParams().height = (int) (width * 1.5f);
 
 			name.setText(item.title());
+			audio.setText("");
+			scrim.setVisibility(View.GONE);
+			logo.setVisibility(View.GONE);
+			titleArt.setVisibility(View.GONE);
+			root.setTag(item);
+
 			Glide.with(poster).load(item.cover()).into(poster);
+
+			// Title artwork and "Dub | Sub" like on the home cards
+			var lookup = new CatalogMedia("ANILIST;;;ANILIST;;;" + item.id());
+			lookup.titles.add(item.title());
+			lookup.setId("anilist", String.valueOf(item.id()));
+
+			com.mrboomdev.awery.util.MediaExtras.load(requireContext(), lookup, extras -> {
+				if(root.getTag() != item || !isAdded()) return;
+
+				audio.setText(extras.audio() == null ? "Subtitled" : extras.audio());
+				scrim.setVisibility(View.VISIBLE);
+
+				if(extras.logo() == null) {
+					titleArt.setText(item.title());
+					titleArt.setVisibility(View.VISIBLE);
+				} else {
+					logo.setVisibility(View.VISIBLE);
+					Glide.with(logo).load(extras.logo()).override(400, 160).into(logo);
+				}
+			});
 
 			holder.itemView.setOnClickListener(v -> {
 				com.mrboomdev.awery.util.Toasts.info(requireContext(), "Opening " + item.title() + "…");

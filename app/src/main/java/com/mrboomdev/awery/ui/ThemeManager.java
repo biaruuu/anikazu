@@ -13,14 +13,13 @@ import com.mrboomdev.awery.R;
 import com.mrboomdev.awery.data.settings.AwerySettings;
 
 public class ThemeManager {
-	private static final Theme DEFAULT_THEME = Theme.MONOCHROME;
+	private static final Theme DEFAULT_THEME = Theme.BLUE;
 	private static final String DEFAULTS_VERSION_KEY = "settings_theme_defaults_version";
-	private static final int DEFAULTS_VERSION = 2;
+	private static final int DEFAULTS_VERSION = 3;
 
 	/**
-	 * Since 1.1.0 the app is always dark with a monochrome palette out of the box.
-	 * Older versions silently saved their own defaults (red palette, Material You), so we reset them once.
-	 * Everything can still be changed in the settings afterwards.
+	 * The app is always dark, with a blue accent or, for the ones that prefer it, a pink one.
+	 * Older versions saved other palettes, light mode and Material You, those are reset once.
 	 */
 	public static void applyDefaultsOnce(Context context) {
 		var prefs = AwerySettings.getInstance(context);
@@ -31,101 +30,53 @@ public class ThemeManager {
 
 		prefs.setBoolean(AwerySettings.theme.DARK_THEME, true);
 		prefs.setBoolean(AwerySettings.theme.USE_MATERIAL_YOU, false);
-		prefs.setString(AwerySettings.theme.THEME_PALLET, DEFAULT_THEME.name());
+		prefs.setBoolean(AwerySettings.theme.USE_OLED, false);
+
+		var saved = prefs.getString(AwerySettings.theme.THEME_PALLET);
+		if(!"PINK".equals(saved)) prefs.setString(AwerySettings.theme.THEME_PALLET, DEFAULT_THEME.name());
+
 		prefs.setInt(DEFAULTS_VERSION_KEY, DEFAULTS_VERSION);
 		prefs.saveSync();
 	}
 
 	public static boolean isMaterialYou(Context context) {
-		var prefs = AwerySettings.getInstance(context);
-
-		if(!prefs.contains(AwerySettings.theme.USE_MATERIAL_YOU)) {
-			// Monochrome is the default palette, so wallpaper colors are opt-in
-			prefs.setBoolean(AwerySettings.theme.USE_MATERIAL_YOU, false);
-			prefs.saveAsync();
-
-			return false;
-		}
-
-		return prefs.getBoolean(AwerySettings.theme.USE_MATERIAL_YOU);
+		return false;
 	}
 
 	public static boolean isAmoled(Context context) {
-		return AwerySettings.getInstance().getBoolean(AwerySettings.theme.USE_OLED);
+		return false;
 	}
 
 	public static void apply(Activity activity, Bitmap bitmap) {
 		var prefs = AwerySettings.getInstance(activity);
-
-		boolean useOLED = prefs.getBoolean(AwerySettings.theme.USE_OLED);
-		boolean useColorsFromPoster = prefs.getBoolean(AwerySettings.theme.EXTRACT_COVER_COLORS);
-		boolean useMaterialYou = isMaterialYou(activity);
-
-		if(useMaterialYou || (useColorsFromPoster && bitmap != null)) {
-			applyMaterialYou(activity, bitmap, useOLED);
-			return;
-		}
-
-		var savedTheme = prefs.getString(AwerySettings.theme.THEME_PALLET);
-		Theme enumTheme;
+		Theme theme = DEFAULT_THEME;
 
 		try {
-			enumTheme = Theme.valueOf(savedTheme);
-		} catch(IllegalArgumentException e) {
-			enumTheme = DEFAULT_THEME;
-			prefs.setString(AwerySettings.theme.THEME_PALLET, enumTheme.name());
+			theme = Theme.valueOf(prefs.getString(AwerySettings.theme.THEME_PALLET));
+		} catch(Exception e) {
+			prefs.setString(AwerySettings.theme.THEME_PALLET, theme.name());
 		}
 
-		// In light mode there is no amoled theme so we need to check the current night mode
-		if(useOLED && (activity.getResources().getConfiguration().uiMode
-				& Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO) {
-			activity.setTheme(enumTheme.getRes());
-			return;
-		}
-
-		activity.setTheme(useOLED ?
-				enumTheme.getOledRes() :
-				enumTheme.getRes());
+		activity.setTheme(theme.getRes());
 	}
 
 	public static void apply(Activity activity) {
 		apply(activity, null);
 	}
 
-	private static void applyMaterialYou(Activity activity, Bitmap bitmap, boolean useOLED) {
-		var options = new DynamicColorsOptions.Builder();
-
-		if(bitmap != null) {
-			options.setContentBasedSource(bitmap);
-		}
-
-		if(useOLED) {
-			options.setThemeOverlay(R.style.AmoledThemeOverlay);
-		}
-
-		DynamicColors.applyToActivityIfAvailable(activity, options.build());
-	}
-
 	public enum Theme {
-		PURPLE(R.style.Theme_Awery_Purple, R.style.Theme_Awery_PinkOLED),
-		BLUE(R.style.Theme_Awery_Blue, R.style.Theme_Awery_BlueOLED),
-		GREEN(R.style.Theme_Awery_Green, R.style.Theme_Awery_GreenOLED),
-		PINK(R.style.Theme_Awery_Pink, R.style.Theme_Awery_PinkOLED),
-		RED(R.style.Theme_Awery_Red, R.style.Theme_Awery_RedOLED),
-		CATPPUCCIN(R.style.Theme_Awery_Catppuccin, R.style.Theme_Awery_CatppuccinOLED),
-		LAVENDER(R.style.Theme_Awery_Lavender, R.style.Theme_Awery_LavenderOLED),
-		MONOCHROME(R.style.Theme_Awery_Monochrome, R.style.Theme_Awery_MonochromeOLED);
+		BLUE(R.style.Theme_Awery_CrBlue),
+		PINK(R.style.Theme_Awery_CrPink);
 
-		private final int res, oledRes;
+		private final int res;
 
-		Theme(int res, int oledRes) {
+		Theme(int res) {
 			this.res = res;
-			this.oledRes = oledRes;
 		}
 
 		@StyleRes
 		public int getOledRes() {
-			return oledRes;
+			return res;
 		}
 
 		@StyleRes
