@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translucent dark circle: the picture still shows through -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#44ffffff">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#80000000" />
+        </shape>
+    </item>
+</ripple>

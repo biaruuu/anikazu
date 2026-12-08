@@ -83,7 +83,7 @@ public class PlayerActivityController {
 				activity.player.getBufferedPosition());
 
 		activity.binding.timer.setText(
-				StringUtils.formatClock(position) + "/" +
+				StringUtils.formatClock(position) + " / " +
 				StringUtils.formatClock(duration));
 	}
 

@@ -919,9 +919,10 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		page.getRoot().setBackgroundColor(landscape ? Color.BLACK : Color.BLACK);
 
 		// Smaller controls on the small stage
-		resizeControl(binding.pause, landscape ? 125 : 64, landscape ? 25 : 14);
-		resizeControl(binding.previous, landscape ? 110 : 52, landscape ? 25 : 12);
-		resizeControl(binding.next, landscape ? 110 : 52, landscape ? 25 : 12);
+		resizeControl(binding.pause, landscape ? 84 : 60, landscape ? 21 : 15);
+		resizeControl(binding.previous, landscape ? 62 : 46, landscape ? 16 : 11);
+		resizeControl(binding.next, landscape ? 62 : 46, landscape ? 16 : 11);
+		binding.fullscreen.setImageResource(landscape ? R.drawable.ic_close_fullscreen : R.drawable.ic_open_in_full);
 
 		applyInsets();
 	}

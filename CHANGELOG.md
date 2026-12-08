@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.1
+
+- Player restyled like YouTube: red progress bar and scrubber, dark round bubbles behind play/pause/previous/next so the picture still shows through, dark pill for the time
+- Fullscreen button moved to the bottom right with the Material open_in_full / close_fullscreen icons
+- Subtitles moved to the bottom of the video so they no longer cover the play button
+- Format badge ("HD") is now a slanted parallelogram like Crunchyroll's
+
 ## 1.16.0
 
 - Player reworked into a Crunchyroll-style watch page: 16:9 video on top, series name, "E# - Title", format and audio line, download and menu buttons, description, Next Episode card and an All Episodes link
