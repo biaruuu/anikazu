@@ -345,7 +345,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			if(item.genres != null) all.addAll(item.genres);
 			if(item.tags != null) for(var tag : item.tags) if(tag.getName() != null) all.add(tag.getName());
 
-			var formattedTags = all.stream().limit(7).collect(Collectors.joining(", "));
+			var formattedTags = String.join(", ", new java.util.ArrayList<>(all).subList(0, Math.min(7, all.size())));
 
 			binding.tags.setText(formattedTags);
 
