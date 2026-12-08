@@ -28,7 +28,11 @@ public class SplashActivity extends AppCompatActivity {
 
 		splash.setOnExitAnimationListener(provider -> {
 			var view = provider.getView();
-			var icon = provider.getIconView();
+
+			// On a warm start the system has no icon view and getIconView() itself throws
+			android.view.View icon = null;
+			try { icon = provider.getIconView(); } catch(Exception ignored) {}
+			final var logo = icon;
 
 			if(view == null) {
 				provider.remove();
@@ -37,11 +41,11 @@ public class SplashActivity extends AppCompatActivity {
 			}
 
 			// The icon view can be missing, for example when the app was already warm
-			if(icon != null) {
-				icon.animate()
+			if(logo != null) {
+				logo.animate()
 						.scaleX(.88f).scaleY(.88f)
 						.setDuration(140)
-						.withEndAction(() -> icon.animate()
+						.withEndAction(() -> logo.animate()
 								.scaleX(1.5f).scaleY(1.5f).alpha(0)
 								.setDuration(360)
 								.setInterpolator(new AccelerateInterpolator())
