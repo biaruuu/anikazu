@@ -68,23 +68,30 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		var count = Math.min(items.size(), 8);
 		var base = com.google.android.material.color.MaterialColors.getColor(dashes,
 				com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+		var accent = com.google.android.material.color.MaterialColors.getColor(dashes,
+				androidx.appcompat.R.attr.colorPrimary, Color.WHITE);
+
+		// Fat dashes like Crunchyroll's, narrower when there are many so they always fit
+		var gap = 8 * density;
+		var available = context.getResources().getDisplayMetrics().widthPixels - 32 * density;
+		var width = Math.min(40 * density, (available - (count - 1) * gap) / Math.max(1, count));
 
 		if(dashes.getChildCount() != count) {
 			dashes.removeAllViews();
 
 			for(int i = 0; i < count; i++) {
 				var holder = new android.widget.FrameLayout(context);
-				holder.setBackground(bar(4 * density, (base & 0x00FFFFFF) | 0x55000000));
+				holder.setBackground(bar(4 * density, (base & 0x00FFFFFF) | 0xD9000000));
 
 				var fill = new View(context);
-				fill.setBackground(bar(4 * density, base));
+				fill.setBackground(bar(4 * density, accent));
 				fill.setPivotX(0);
 				fill.setScaleX(0);
 				holder.addView(fill, new android.widget.FrameLayout.LayoutParams(
 						ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-				var params = new android.widget.LinearLayout.LayoutParams((int) (28 * density), (int) (4 * density));
-				params.setMarginEnd((int) (6 * density));
+				var params = new android.widget.LinearLayout.LayoutParams((int) width, (int) (7 * density));
+				params.setMarginEnd(i == count - 1 ? 0 : (int) gap);
 				dashes.addView(holder, params);
 			}
 		}
@@ -300,6 +307,16 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			});
 		}
 
+		private void bindExtras(com.mrboomdev.awery.util.MediaExtras.Extras extras) {
+			binding.audioBadge.setText(extras.rating());
+			binding.audioBadge.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
+
+			// No dub data means subtitled only, every anime has subtitles
+			binding.status.setText(extras.audio() == null ? "Sub" : extras.audio());
+			binding.status.setVisibility(View.VISIBLE);
+			binding.metaSeparator.setVisibility(View.VISIBLE);
+		}
+
 		public void bind(@NonNull CatalogMedia item) {
 			binding.title.setText(item.getTitle());
 
@@ -312,33 +329,23 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 
 			binding.description.setText(description);
 
-			// Age rating and "Dub | Sub" like Crunchyroll, filled in once they are known
-			binding.audioBadge.setVisibility(View.GONE);
-			binding.status.setVisibility(View.GONE);
-			binding.metaSeparator.setVisibility(View.GONE);
+			// Must be set first: the extras can arrive at once when they are cached
+			this.item = item;
+
+			// Age rating and "Dub | Sub" like Crunchyroll, always there: the estimate first, the real data when it arrives
+			bindExtras(com.mrboomdev.awery.util.MediaExtras.quick(item));
 
 			com.mrboomdev.awery.util.MediaExtras.load(getContext(binding), item, extras -> {
 				if(item != PagerViewHolder.this.item) return;
-
-				binding.audioBadge.setText(extras.rating());
-				binding.audioBadge.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
-
-				var hasAudio = extras.audio() != null;
-				binding.status.setText(hasAudio ? extras.audio() : "");
-				binding.status.setVisibility(hasAudio ? View.VISIBLE : View.GONE);
-				binding.metaSeparator.setVisibility(hasAudio ? View.VISIBLE : View.GONE);
+				bindExtras(extras);
 			});
 
-			var tagsCount = new AtomicInteger(0);
+			// Genres first, then the themes, like Crunchyroll's long list
+			var all = new java.util.LinkedHashSet<String>();
+			if(item.genres != null) all.addAll(item.genres);
+			if(item.tags != null) for(var tag : item.tags) if(tag.getName() != null) all.add(tag.getName());
 
-			var formattedTags = (item.genres != null ? (
-					stream(item.genres)
-							.filter(tag -> tagsCount.getAndAdd(1) < 3)
-				) : (
-					stream(item.tags)
-							.filter(tag -> tagsCount.getAndAdd(1) < 3)
-							.map(CatalogTag::getName)
-			)).collect(Collectors.joining(", "));
+			var formattedTags = all.stream().limit(7).collect(Collectors.joining(", "));
 
 			binding.tags.setText(formattedTags);
 

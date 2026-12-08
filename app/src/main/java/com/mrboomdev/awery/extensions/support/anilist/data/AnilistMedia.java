@@ -73,7 +73,9 @@ public class AnilistMedia {
 		if(title.romaji != null) media.titles.add(title.romaji);
 		if(title.nativeTitle != null) media.titles.add(title.nativeTitle);
 
+		// Themes like on Crunchyroll: only tags that are not spoilers and that really describe the anime
 		media.tags = stream(tags)
+				.filter(tag -> !tag.isMediaSpoiler && !tag.isGeneralSpoiler && (tag.rank == null || tag.rank >= 50))
 				.map(AnilistTag::toCatalogTag)
 				.toList();
 

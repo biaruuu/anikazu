@@ -595,7 +595,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		if(page != null && video.getTitle() != null) {
 			var title = video.getTitle();
-			var audio = title.endsWith("Dub") ? "English Dub" : title.endsWith("Sub") ? "Japanese \u2022 English Sub" : "";
+			var audio = title.endsWith("Dub") ? "English Dub" : title.endsWith("Hardsub") ? "Japanese \u2022 English Hardsub" : title.endsWith("Sub") ? "Japanese \u2022 English Sub" : "";
 			var duration = episode != null && episode.getMeta() != null ? episode.getMeta().trim() : "";
 			var line = new StringBuilder();
 			if(!audio.isEmpty()) line.append("\u2022 ").append(audio);
@@ -609,9 +609,12 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			if(index >= 0) autoIndex = index;
 		}
 
+		// Hardsub streams have the English text in the picture: every text track stays off or it would show twice
+		var hardsub = isHardsubTitle(video.getTitle());
+
 		// Subtitles are turned on automatically, English tracks are sorted first
 		player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
-				.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+				.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, hardsub)
 				.setPreferredTextLanguage("en")
 				.build());
 
@@ -638,6 +641,10 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	public void setAudioPreference(String audio) {
 		getSharedPreferences("player", MODE_PRIVATE).edit().putString("audio_pref", audio).apply();
+	}
+
+	public static boolean isHardsubTitle(@Nullable String title) {
+		return title != null && title.endsWith("Hardsub");
 	}
 
 	public static boolean isDubTitle(@Nullable String title) {

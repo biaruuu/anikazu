@@ -8,7 +8,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.mrboomdev.awery.extensions.data.CatalogMedia;
-import com.mrboomdev.awery.extensions.support.anivexa.AudioInfo;
 import com.mrboomdev.awery.extensions.support.anivexa.DubList;
 import com.mrboomdev.awery.extensions.support.anivexa.TitleLogo;
 
@@ -28,6 +27,13 @@ public final class MediaExtras {
 	private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
 	private MediaExtras() {}
+
+	/** Something to show at once: the cached data, or a guess from the genres. */
+	@NonNull
+	public static Extras quick(@NonNull CatalogMedia media) {
+		var known = cached(media);
+		return known != null ? known : new Extras(null, estimate(media), "Sub");
+	}
 
 	@Nullable
 	public static Extras cached(@NonNull CatalogMedia media) {
@@ -63,14 +69,14 @@ public final class MediaExtras {
 			}
 
 			try { rating = TitleLogo.rating(app, titles); } catch(Exception ignored) {}
-			// The MAL-Dubs list is exact, Anikoto's episode list is the fallback for titles without a MAL id
+			// The MAL-Dubs list covers every server; without data the anime is subtitled only
 			try { audio = DubList.label(app, media); } catch(Exception ignored) {}
-			if(audio == null) try { audio = AudioInfo.find(app, media.titles); } catch(Exception ignored) {}
+			if(audio == null) audio = "Sub";
 
 			if(rating == null) rating = estimate(media);
 
 			var result = new Extras(logo, rating, audio);
-			if(logo != null && audio != null) CACHE.put(key, result);
+			if(logo != null) CACHE.put(key, result);
 			MAIN.post(() -> callback.accept(result));
 		});
 	}

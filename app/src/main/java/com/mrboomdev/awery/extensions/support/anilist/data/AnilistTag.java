@@ -6,6 +6,7 @@ public class AnilistTag {
 	public String name, id;
 	public String description;
 	public boolean isAdult, isMediaSpoiler, isGeneralSpoiler;
+	public Integer rank;
 
 	public CatalogTag toCatalogTag() {
 		var tag = new CatalogTag();

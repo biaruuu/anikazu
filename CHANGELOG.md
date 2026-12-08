@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.17.3
+
+- Hero: the age badge and "Dub | Sub" no longer go missing (they were skipped when the data was already cached); they show at once and update when the real data arrives
+- "Dub | Sub" comes only from the MAL-Dubs list, not from one server; with no data it says "Sub" because every anime has subtitles
+- Hero genres now include the themes (like Crunchyroll's long list), spoiler tags are left out
+- The hero's progress dashes are fat like Crunchyroll's, with an accent fill, and always fit the screen
+- Hardsub streams (AnimePahe and any server marked hardsub / HSub) are labelled "Hardsub" and all text tracks are turned off for them, so subtitles no longer show twice
+
 ## 1.17.2
 
 - Watch page: choose between Japanese (Sub) and English (Dub) with a toggle; the choice is remembered and switches the stream without leaving the episode (a side is greyed out when that audio is not available)

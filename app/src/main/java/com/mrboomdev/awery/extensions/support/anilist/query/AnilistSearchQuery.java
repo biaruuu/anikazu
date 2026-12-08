@@ -139,7 +139,7 @@ public class AnilistSearchQuery extends AnilistQuery<CatalogSearchResults<Catalo
 						startDate { year month day }
 						endDate { year month day }
 						coverImage { extraLarge large medium }
-						tags { name }
+						tags { name rank isMediaSpoiler isGeneralSpoiler isAdult }
 						title { romaji(stylised: false) english(stylised: false) native(stylised: false) }
 					}
 					
