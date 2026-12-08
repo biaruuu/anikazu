@@ -32,27 +32,14 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: |
-            APK=$(ls app/build/outputs/apk/prodModern/debug/*.apk | head -1)
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell monkey -p com.biaruuu.anikazu -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb logcat -d -b crash > crash.log || true
-            adb logcat -d | grep -E "AndroidRuntime|FATAL|xcrash|CrashHandler|ThemeManager" > runtime.log || true
-            adb exec-out screencap -p > screen.png || true
-            adb shell am force-stop com.biaruuu.anikazu
-            adb shell monkey -p com.biaruuu.anikazu -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb logcat -d -b crash >> crash.log || true
-            adb exec-out screencap -p > screen2.png || true
+          script: bash scripts/smoke.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke
           path: |
-            crash.log
-            runtime.log
-            screen.png
-            screen2.png
+            crash*.log
+            runtime*.log
+            screen*.png
+            top.log
