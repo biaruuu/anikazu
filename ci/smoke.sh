@@ -2,10 +2,12 @@
 APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
 echo "APK=$APK"
 adb install -r "$APK" || exit 1
+PKG=$(adb shell pm list packages | grep -i anikazu | head -1 | cut -d: -f2 | tr -d "\r")
+echo "PKG=$PKG"
 for round in 1 2; do
   adb logcat -c
-  adb shell am force-stop com.biaruuu.anikazu
-  adb shell monkey -p com.biaruuu.anikazu -c android.intent.category.LAUNCHER 1
+  adb shell am force-stop $PKG
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
   sleep 25
   adb logcat -d -b crash > crash$round.log || true
   adb logcat -d | grep -E "AndroidRuntime|FATAL|xcrash|CrashHandler|ThemeManager" > runtime$round.log || true
