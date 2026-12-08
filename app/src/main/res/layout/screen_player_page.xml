@@ -68,7 +68,7 @@
                     android:paddingHorizontal="11dp"
                     android:paddingVertical="2dp"
                     android:text=""
-                    android:textColor="?android:textColorPrimary"
+                    android:textColor="#D4D4D8"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 

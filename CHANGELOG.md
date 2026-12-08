@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.5
+
+- Hero: a second, stronger fade behind the details so the genres and the synopsis can always be read, even on bright artwork
+- The age badge is grey like Crunchyroll's, with light italic text
+- A diamond on both sides of "Dub | Sub", like Crunchyroll ("14+ ◆ Dub | Sub ◆ Action, Sci-Fi")
+- Anime without a dub say "Subtitled", like Crunchyroll
+
 ## 1.17.4
 
 - Title logos: far more anime get one. The TMDB lookup now searches the full title and the title without its season, accepts animation from Japan on a weaker name match, tries up to three candidate entries, and takes a logo in any language (English first, like mjland-web does) instead of only English / Japanese

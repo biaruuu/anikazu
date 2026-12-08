@@ -109,7 +109,7 @@
             android:background="@drawable/hero_badge_bg"
             android:paddingHorizontal="11dp"
             android:paddingVertical="2dp"
-            android:textColor="?android:textColorPrimary"
+            android:textColor="#D4D4D8"
             android:textSize="13sp"
             android:textStyle="bold"
             tools:text="TV · 2026" />

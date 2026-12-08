@@ -65,13 +65,13 @@ public final class DubList {
 		return label(context, mal);
 	}
 
-	/** "Dub | Sub", "Partial Dub | Sub" or "Sub". Null when the list could not be loaded. Blocking. */
+	/** "Dub | Sub", "Partial Dub | Sub" or "Subtitled". Null when the list could not be loaded. Blocking. */
 	@Nullable
 	public static String label(Context context, int malId) {
 		if(malId <= 0 || !ensure(context)) return null;
 		if(dubbed.contains(malId)) return "Dub | Sub";
 		if(incomplete.contains(malId)) return "Partial Dub | Sub";
-		return "Sub";
+		return "Subtitled";
 	}
 
 	private static synchronized boolean ensure(Context context) {

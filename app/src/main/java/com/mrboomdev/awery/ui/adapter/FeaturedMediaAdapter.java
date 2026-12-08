@@ -312,9 +312,10 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			binding.audioBadge.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
 
 			// No dub data means subtitled only, every anime has subtitles
-			binding.status.setText(extras.audio() == null ? "Sub" : extras.audio());
+			binding.status.setText(extras.audio() == null ? "Subtitled" : extras.audio());
 			binding.status.setVisibility(View.VISIBLE);
 			binding.metaSeparator.setVisibility(View.VISIBLE);
+			binding.metaSeparatorStart.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
 		}
 
 		public void bind(@NonNull CatalogMedia item) {

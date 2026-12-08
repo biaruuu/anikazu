@@ -32,7 +32,7 @@ public final class MediaExtras {
 	@NonNull
 	public static Extras quick(@NonNull CatalogMedia media) {
 		var known = cached(media);
-		return known != null ? known : new Extras(null, estimate(media), "Sub");
+		return known != null ? known : new Extras(null, estimate(media), "Subtitled");
 	}
 
 	@Nullable
@@ -71,7 +71,7 @@ public final class MediaExtras {
 			try { rating = TitleLogo.rating(app, titles); } catch(Exception ignored) {}
 			// The MAL-Dubs list covers every server; without data the anime is subtitled only
 			try { audio = DubList.label(app, media); } catch(Exception ignored) {}
-			if(audio == null) audio = "Sub";
+			if(audio == null) audio = "Subtitled";
 
 			if(rating == null) rating = estimate(media);
 
