@@ -30,15 +30,24 @@ public class SplashActivity extends AppCompatActivity {
 			var view = provider.getView();
 			var icon = provider.getIconView();
 
-			icon.animate()
-					.scaleX(.88f).scaleY(.88f)
-					.setDuration(140)
-					.withEndAction(() -> icon.animate()
-							.scaleX(1.5f).scaleY(1.5f).alpha(0)
-							.setDuration(360)
-							.setInterpolator(new AccelerateInterpolator())
-							.start())
-					.start();
+			if(view == null) {
+				provider.remove();
+				openApp();
+				return;
+			}
+
+			// The icon view can be missing, for example when the app was already warm
+			if(icon != null) {
+				icon.animate()
+						.scaleX(.88f).scaleY(.88f)
+						.setDuration(140)
+						.withEndAction(() -> icon.animate()
+								.scaleX(1.5f).scaleY(1.5f).alpha(0)
+								.setDuration(360)
+								.setInterpolator(new AccelerateInterpolator())
+								.start())
+						.start();
+			}
 
 			view.animate()
 					.alpha(0)
