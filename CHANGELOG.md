@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.9
+
+- Cards no longer draw the title over the poster when there is no TMDB title artwork, since the title is already shown under the card
+- The bookmark on posters that are in your library is now a small round badge in the corner, so it stays balanced; the My List button on the details page keeps its size when it changes to In My List
+- Library screen: a summary line (titles and lists) and each list shows how many titles it holds
+- New Share my list button: makes a 9:16 picture of your library (counts, a poster collage, Anikazu footer) ready for Instagram or Facebook stories, or save it to Pictures/Anikazu
+
 ## 1.18.8
 
 - Details page restyled to match Crunchyroll more closely: a much darker gradient at the top, another behind the title logo, and the logo now scales with the screen instead of filling it

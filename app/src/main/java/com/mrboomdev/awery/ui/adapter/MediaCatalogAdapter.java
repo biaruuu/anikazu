@@ -164,15 +164,14 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 
 				binding.audio.setText(extras.audio() == null ? "" : extras.audio());
 
-				// Every card gets title artwork: TMDB's logo, or the title set as bold text when there is none
-				binding.logoScrim.setVisibility(View.VISIBLE);
+				// The title is already written under the card, so without TMDB artwork the poster stays clean
+				binding.cardTitleArt.setVisibility(View.GONE);
 
 				if(extras.logo() == null) {
 					binding.cardLogo.setVisibility(View.GONE);
-					binding.cardTitleArt.setText(item.getTitle());
-					binding.cardTitleArt.setVisibility(View.VISIBLE);
+					binding.logoScrim.setVisibility(View.GONE);
 				} else {
-					binding.cardTitleArt.setVisibility(View.GONE);
+					binding.logoScrim.setVisibility(View.VISIBLE);
 					binding.cardLogo.setVisibility(View.VISIBLE);
 
 					try {

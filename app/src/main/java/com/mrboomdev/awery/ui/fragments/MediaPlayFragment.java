@@ -1007,12 +1007,10 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 				if(root.getTag() != item || !isAdded()) return;
 
 				audio.setText(extras.audio() == null ? "Subtitled" : extras.audio());
-				scrim.setVisibility(View.VISIBLE);
 
-				if(extras.logo() == null) {
-					titleArt.setText(item.title());
-					titleArt.setVisibility(View.VISIBLE);
-				} else {
+				// The title is written under the card, so no artwork means a clean poster
+				if(extras.logo() != null) {
+					scrim.setVisibility(View.VISIBLE);
 					logo.setVisibility(View.VISIBLE);
 					Glide.with(logo).load(extras.logo()).override(400, 160).into(logo);
 				}

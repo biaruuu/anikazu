@@ -93,7 +93,18 @@ public class MediaCategoriesAdapter extends RecyclerView.Adapter<MediaCategories
 		}
 
 		public void bind(@NonNull Category category) {
-			binding.mediaCatalogCategoryTitle.setText(category.title);
+			var count = category.items == null ? 0 : category.items.size();
+
+			if(category.showCount && count > 0) {
+				var text = new android.text.SpannableString(category.title + "   " + count);
+				var start = category.title.length() + 3;
+				text.setSpan(new android.text.style.ForegroundColorSpan(0x99FFFFFF), start, text.length(), 0);
+				text.setSpan(new android.text.style.RelativeSizeSpan(.8f), start, text.length(), 0);
+				binding.mediaCatalogCategoryTitle.setText(text);
+			} else {
+				binding.mediaCatalogCategoryTitle.setText(category.title);
+			}
+
 			adapter.setItems(category.items);
 
 			this.associatedCategory = category;
@@ -113,6 +124,8 @@ public class MediaCategoriesAdapter extends RecyclerView.Adapter<MediaCategories
 		private List<? extends CatalogMedia> items;
 		public final String title;
 		public long id;
+		public boolean showCount;
+		public java.util.List<? extends CatalogMedia> getItems() { return items; }
 		private ViewHolder associatedViewHolder;
 
 		private void createListIfNecessary() {

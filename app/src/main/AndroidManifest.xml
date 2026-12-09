@@ -124,6 +124,16 @@
             android:launchMode="singleInstance"
             android:exported="false" />
 
+        <provider
+            android:name=".ui.ShareFileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <activity
             android:name=".ui.activity.MediaDetailsActivity"
             android:exported="false" />
