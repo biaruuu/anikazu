@@ -41,7 +41,7 @@ public class SplashActivity extends AppCompatActivity {
 		var density = getResources().getDisplayMetrics().density;
 
 		var root = new FrameLayout(this);
-		root.setBackgroundColor(Color.BLACK);
+		root.setBackgroundColor(0xFF080E1C);
 
 		var column = new LinearLayout(this);
 		column.setOrientation(LinearLayout.VERTICAL);

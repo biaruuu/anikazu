@@ -2,6 +2,6 @@
     <style name="Theme.Awery.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/Theme.Awery</item>
-        <item name="windowSplashScreenBackground">#1E0D2E</item>
+        <item name="windowSplashScreenBackground">#080E1C</item>
     </style>
 </resources>

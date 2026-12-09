@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.11
+
+- New app logo: the blue play-wave logo is now the launcher icon, the splash screen logo and the TV banner, on a dark navy background that matches dark mode
+- Splash screen background is dark navy instead of black or purple, so the logo sits on the same colour as the icon
+
 ## 1.18.10
 
 - Captions now stay fixed in one place; tapping the player no longer moves them up and down
