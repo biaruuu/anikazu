@@ -84,24 +84,6 @@ public class LibraryFragment extends MediaCatalogListsFragment {
 		if(family != null) summaryView.setTypeface(family);
 		row.addView(summaryView, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
 
-		var share = new com.google.android.material.button.MaterialButton(ctx);
-		share.setText("Share my list");
-		share.setAllCaps(false);
-		share.setLetterSpacing(0);
-		share.setTextColor(accent);
-		share.setStrokeColor(android.content.res.ColorStateList.valueOf(accent));
-		share.setStrokeWidth((int) (1.5f * dp));
-		share.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0));
-		share.setCornerRadius((int) (20 * dp));
-		share.setIconResource(R.drawable.ic_bookmark_filled);
-		share.setIconTint(android.content.res.ColorStateList.valueOf(accent));
-		if(family != null) share.setTypeface(family);
-		share.setOnClickListener(v -> {
-			var activity = getActivity();
-			if(activity != null) com.mrboomdev.awery.ui.ShareCard.show(activity, new ArrayList<>(shareSections));
-		});
-		row.addView(share, new android.widget.LinearLayout.LayoutParams(-2, (int) (40 * dp)));
-
 		updateSummary();
 		return row;
 	}

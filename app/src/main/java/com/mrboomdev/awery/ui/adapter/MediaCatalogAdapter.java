@@ -31,6 +31,7 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 	public MediaCatalogAdapter(List<CatalogMedia> items) {
 		setHasStableIds(true);
 		this.items = items;
+		com.mrboomdev.awery.util.MediaExtras.prefetch(items);
 
 		if(items != null) {
 			for(var item : items) {
@@ -68,6 +69,7 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 		}
 
 		this.items = items;
+		com.mrboomdev.awery.util.MediaExtras.prefetch(items);
 
 		notifyDataSetChanged();
 	}

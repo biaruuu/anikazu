@@ -22,11 +22,65 @@ import java.util.function.Consumer;
 public final class MediaExtras {
 	public record Extras(@Nullable String logo, @Nullable String rating, @Nullable String audio) {}
 
-	private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
+	// Cards that are on screen are served first, the background warm up uses its own threads
+	private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
+	private static final ExecutorService WARMUP = Executors.newFixedThreadPool(3);
 	private static final Map<String, Extras> CACHE = new ConcurrentHashMap<>();
+	private static final Map<String, java.util.List<Consumer<Extras>>> WAITING = new ConcurrentHashMap<>();
+	private static volatile boolean diskLoaded;
 	private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
 	private MediaExtras() {}
+
+	private static android.content.SharedPreferences prefs(Context context) {
+		return context.getSharedPreferences("media_extras", Context.MODE_PRIVATE);
+	}
+
+	/** Logos found in earlier sessions are available at once when the app opens */
+	private static void loadDisk(Context context) {
+		if(diskLoaded) return;
+
+		synchronized(MediaExtras.class) {
+			if(diskLoaded) return;
+
+			try {
+				for(var entry : prefs(context).getAll().entrySet()) {
+					if(!(entry.getValue() instanceof String value)) continue;
+					var parts = value.split("\t", -1);
+					if(parts.length < 3 || parts[0].isEmpty()) continue;
+					CACHE.put(entry.getKey(), new Extras(parts[0], parts[1].isEmpty() ? null : parts[1], parts[2].isEmpty() ? null : parts[2]));
+				}
+			} catch(Exception ignored) {}
+
+			diskLoaded = true;
+		}
+	}
+
+	private static void saveDisk(Context context, String key, Extras extras) {
+		try {
+			prefs(context).edit().putString(key, extras.logo() + "\t" + (extras.rating() == null ? "" : extras.rating())
+					+ "\t" + (extras.audio() == null ? "" : extras.audio())).apply();
+		} catch(Exception ignored) {}
+	}
+
+	/** Looks the first cards of a list up in the background, so the artwork is ready before they scroll into view */
+	public static void prefetch(@Nullable java.util.Collection<? extends CatalogMedia> items) {
+		if(items == null || items.isEmpty()) return;
+
+		Context app;
+
+		try { app = com.mrboomdev.awery.app.AweryLifecycle.getAppContext(); } catch(Throwable t) { return; }
+		if(app == null) return;
+
+		var context = app.getApplicationContext();
+		var count = 0;
+
+		for(var media : items) {
+			if(count++ >= 40) break;
+			if(media == null || media.getTitle() == null) continue;
+			start(context, media, null, WARMUP);
+		}
+	}
 
 	/** Something to show at once: the cached data, or a guess from the genres. */
 	@NonNull
@@ -43,19 +97,50 @@ public final class MediaExtras {
 
 	/** The callback runs on the main thread. */
 	public static void load(@NonNull Context context, @NonNull CatalogMedia media, @NonNull Consumer<Extras> callback) {
-		var app = context.getApplicationContext();
-		var key = media.getTitle();
+		start(context.getApplicationContext(), media, callback, POOL);
+	}
 
+	private static void start(@NonNull Context app, @NonNull CatalogMedia media, @Nullable Consumer<Extras> callback, @NonNull ExecutorService pool) {
+		var key = media.getTitle();
 		if(key == null) return;
 
+		loadDisk(app);
 		var cached = CACHE.get(key);
 
 		if(cached != null) {
-			callback.accept(cached);
+			if(callback != null) callback.accept(cached);
 			return;
 		}
 
-		POOL.execute(() -> {
+		// The same title is only looked up once, every card that wants it waits for that one answer
+		var waiting = WAITING.get(key);
+
+		if(waiting != null) {
+			synchronized(waiting) {
+				if(WAITING.get(key) == waiting) {
+					if(callback != null) waiting.add(callback);
+					return;
+				}
+			}
+		}
+
+		// It may have been answered while we were checking
+		cached = CACHE.get(key);
+
+		if(cached != null) {
+			if(callback != null) callback.accept(cached);
+			return;
+		}
+
+		var list = new java.util.ArrayList<Consumer<Extras>>();
+		if(callback != null) list.add(callback);
+
+		if(WAITING.putIfAbsent(key, list) != null) {
+			start(app, media, callback, pool);
+			return;
+		}
+
+		pool.execute(() -> {
 			String logo = null, rating = null, audio = null;
 
 			var titles = new java.util.ArrayList<String>();
@@ -65,7 +150,7 @@ public final class MediaExtras {
 			// A failed request is not remembered, so one more try before giving up on the artwork
 			for(int attempt = 0; attempt < 3 && logo == null; attempt++) {
 				try { logo = TitleLogo.find(app, titles); } catch(Exception ignored) {}
-				if(logo == null && attempt < 2) try { Thread.sleep(1200L * (attempt + 1)); } catch(InterruptedException ignored) {}
+				if(logo == null && attempt < 2) try { Thread.sleep(700L * (attempt + 1)); } catch(InterruptedException ignored) {}
 			}
 
 			try { rating = TitleLogo.rating(app, titles); } catch(Exception ignored) {}
@@ -76,8 +161,26 @@ public final class MediaExtras {
 			if(rating == null) rating = estimate(media);
 
 			var result = new Extras(logo, rating, audio);
-			if(logo != null) CACHE.put(key, result);
-			MAIN.post(() -> callback.accept(result));
+
+			if(logo != null) {
+				CACHE.put(key, result);
+				saveDisk(app, key, result);
+
+				// The picture is downloaded now too, so it is drawn without waiting once the card shows
+				var url = logo;
+				MAIN.post(() -> {
+					try { com.bumptech.glide.Glide.with(app).load(url).override(400, 160).preload(400, 160); } catch(Throwable ignored) {}
+				});
+			}
+
+			java.util.List<Consumer<Extras>> callbacks;
+
+			synchronized(list) {
+				callbacks = new java.util.ArrayList<>(list);
+				WAITING.remove(key);
+			}
+
+			MAIN.post(() -> { for(var c : callbacks) c.accept(result); });
 		});
 	}
 

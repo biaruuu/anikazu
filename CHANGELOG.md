@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.12
+
+- Title artwork (TMDB logos) now loads on its own when the app opens: every list and the hero are looked up in the background as soon as they arrive, and the pictures are downloaded ahead of time, so cards already have their logo when you reach them
+- Logos are remembered between sessions, so on the next launch the cards show them instantly
+- The same title is looked up only once, and cards that are on screen are served before the background warm up
+- Removed the Share my list button from the Library; the summary line stays
+
 ## 1.18.11
 
 - New app logo: the blue play-wave logo is now the launcher icon, the splash screen logo and the TV banner, on a dark navy background that matches dark mode
