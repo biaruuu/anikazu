@@ -9,7 +9,7 @@ java {
 
 tasks.register('runWithJavaExec', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = "com.mrboomdev.awery.desktop.Main"
+    mainClass = "com.biaruuu.anikazu.desktop.Main"
     errorOutput = System.err
 }
 

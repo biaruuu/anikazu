@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.network
 
 import android.content.Context
-import com.mrboomdev.awery.data.Constants
-import com.mrboomdev.awery.data.settings.AwerySettings
+import com.biaruuu.anikazu.data.Constants
+import com.biaruuu.anikazu.data.settings.AwerySettings
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor

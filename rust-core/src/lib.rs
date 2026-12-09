@@ -172,7 +172,7 @@ fn to_jstring(env: &mut JNIEnv, value: &str) -> jstring {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_mrboomdev_awery_nativecore_NativeCore_rankStreamsNative<'local>(
+pub extern "system" fn Java_com_biaruuu_anikazu_nativecore_NativeCore_rankStreamsNative<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     spec: JString<'local>,
@@ -185,7 +185,7 @@ pub extern "system" fn Java_com_mrboomdev_awery_nativecore_NativeCore_rankStream
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_mrboomdev_awery_nativecore_NativeCore_seasonMatchNative<'local>(
+pub extern "system" fn Java_com_biaruuu_anikazu_nativecore_NativeCore_seasonMatchNative<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     a: JString<'local>,

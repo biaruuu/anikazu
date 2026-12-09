@@ -1,0 +1,361 @@
+package com.biaruuu.anikazu.util;
+
+import static com.biaruuu.anikazu.app.AweryApp.getDatabase;
+import static com.biaruuu.anikazu.app.AweryApp.resolveAttrColor;
+import static com.biaruuu.anikazu.app.AweryLifecycle.runOnUiThread;
+import static com.biaruuu.anikazu.data.Constants.CATALOG_LIST_BLACKLIST;
+import static com.biaruuu.anikazu.data.Constants.HIDDEN_LISTS;
+import static com.biaruuu.anikazu.util.NiceUtils.stream;
+import static com.biaruuu.anikazu.util.ui.ViewUtil.WRAP_CONTENT;
+import static com.biaruuu.anikazu.util.ui.ViewUtil.createLinearParams;
+import static com.biaruuu.anikazu.util.ui.ViewUtil.dpPx;
+import static com.biaruuu.anikazu.util.ui.ViewUtil.setPadding;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.widget.ImageView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.widget.LinearLayoutCompat;
+import androidx.core.app.ShareCompat;
+
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.biaruuu.anikazu.R;
+import com.biaruuu.anikazu.app.AweryApp;
+import com.biaruuu.anikazu.app.AweryLifecycle;
+import com.biaruuu.anikazu.data.db.DBCatalogList;
+import com.biaruuu.anikazu.data.db.DBCatalogMedia;
+import com.biaruuu.anikazu.data.settings.AwerySettings;
+import com.biaruuu.anikazu.databinding.PopupMediaActionsBinding;
+import com.biaruuu.anikazu.databinding.PopupMediaBookmarkBinding;
+import com.biaruuu.anikazu.extensions.ExtensionProvider;
+import com.biaruuu.anikazu.extensions.data.CatalogList;
+import com.biaruuu.anikazu.extensions.data.CatalogMedia;
+import com.biaruuu.anikazu.extensions.data.CatalogMediaProgress;
+import com.biaruuu.anikazu.extensions.data.CatalogTag;
+import com.biaruuu.anikazu.sdk.util.Callbacks;
+import com.biaruuu.anikazu.ui.activity.MediaActivity;
+import com.biaruuu.anikazu.ui.fragments.LibraryFragment;
+import com.biaruuu.anikazu.util.ui.dialog.DialogBuilder;
+import com.biaruuu.anikazu.util.ui.dialog.DialogEditTextField;
+import com.biaruuu.anikazu.util.ui.dialog.DialogUtils;
+
+import org.jetbrains.annotations.Contract;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicReference;
+
+public class MediaUtils {
+	public static final String ACTION_INFO = "info";
+	public static final String ACTION_WATCH = "watch";
+	public static final String ACTION_COMMENTS = "comments";
+	public static final String ACTION_RELATIONS = "relations";
+
+	public static void launchMediaActivity(Context context, @NonNull CatalogMedia media, String action) {
+		var intent = new Intent(context, MediaActivity.class);
+		intent.putExtra("media", media.toString());
+		intent.putExtra("action", action);
+		context.startActivity(intent);
+	}
+
+	public static void launchMediaActivity(Context context, CatalogMedia media) {
+		launchMediaActivity(context, media, ACTION_INFO);
+	}
+
+	@NonNull
+	public static Collection<? extends CatalogMedia> filterMediaSync(@NonNull Collection<? extends CatalogMedia> items) {
+		return stream(items)
+				.filter(item -> !isMediaFilteredSync(item))
+				.toList();
+	}
+
+	public static void filterMedia(
+			@NonNull Collection<? extends CatalogMedia> items,
+			Callbacks.Callback1<Collection<? extends CatalogMedia>> callback
+	) {
+		new Thread(() -> callback.run(filterMediaSync(items))).start();
+	}
+
+	public static boolean isMediaFilteredSync(@NonNull CatalogMedia media) {
+		var prefs = AwerySettings.getInstance();
+		var badTags = prefs.getStringSet(AwerySettings.content.GLOBAL_EXCLUDED_TAGS);
+		var excludeMediaEntries = prefs.getBoolean(AwerySettings.content.HIDE_LIBRARY_ENTRIES);
+		var saved = AweryApp.getDatabase().getMediaProgressDao().get(media.globalId);
+
+		if(saved != null) {
+			if(excludeMediaEntries && saved.getListsCount() > 0) {
+				return true;
+			}
+
+			if(saved.isInList(CATALOG_LIST_BLACKLIST)) {
+				return true;
+			}
+		}
+
+		return media.tags != null && stream(media.tags)
+				.map(CatalogTag::getName)
+				.anyMatch(badTags::contains);
+	}
+
+	@Contract(pure = true)
+	public static void isMediaFiltered(@NonNull CatalogMedia media, Callbacks.Callback1<Boolean> callback) {
+		new Thread(() -> callback.run(isMediaFilteredSync(media))).start();
+	}
+
+	public static void openMediaActionsMenu(Context context, @NonNull CatalogMedia media, Runnable updateCallback) {
+		final var dialog = new AtomicReference<Dialog>();
+		var inflater = LayoutInflater.from(context);
+		var binding = PopupMediaActionsBinding.inflate(inflater);
+
+		binding.title.setText(media.getTitle());
+
+		binding.play.setOnClickListener(v -> {
+			launchMediaActivity(context, media, ACTION_WATCH);
+			dialog.get().dismiss();
+		});
+
+		binding.share.setOnClickListener(v -> {
+			shareMedia(context, media);
+			dialog.get().dismiss();
+		});
+
+		binding.bookmark.setOnClickListener(v -> {
+			openMediaBookmarkMenu(context, media);
+			dialog.get().dismiss();
+		});
+
+		binding.hide.setOnClickListener(v -> {
+			blacklistMedia(media, updateCallback);
+			dialog.get().dismiss();
+		});
+
+		var sheet = new BottomSheetDialog(context);
+		dialog.set(sheet);
+		sheet.setContentView(binding.getRoot());
+		sheet.show();
+
+		DialogUtils.fixDialog(sheet);
+	}
+
+	public static void blacklistMedia(CatalogMedia media, Runnable callback) {
+		new Thread(() -> {
+			var listsDao = getDatabase().getMediaProgressDao();
+			var mediaDao = getDatabase().getMediaDao();
+
+			var lists = listsDao.get(media.globalId);
+			if(lists == null) lists = new CatalogMediaProgress(media.globalId);
+			lists.addToList(CATALOG_LIST_BLACKLIST);
+
+			mediaDao.insert(DBCatalogMedia.fromCatalogMedia(media));
+			listsDao.insert(lists);
+
+			runOnUiThread(callback);
+		}).start();
+	}
+
+	public static void shareMedia(Context context, @NonNull CatalogMedia media) {
+		new ShareCompat.IntentBuilder(context)
+				.setType("text/plain")
+				.setText("https://anilist.co/anime/" + media.getId("anilist"))
+				.startChooser();
+	}
+
+	public static void requestCreateNewList(Context context, OnListCreatedListener callback) {
+		var input = new DialogEditTextField(context, "List name");
+		input.setLinesCount(1);
+
+		var dialog = new DialogBuilder(context)
+				.setTitle("Create new list")
+				.addView(input.getView())
+				.setCancelButton(R.string.cancel, DialogBuilder::dismiss)
+				.setPositiveButton("Create", _dialog -> {
+					var text = input.getText().trim();
+
+					if(text.isBlank()) {
+						input.setError("List name cannot be empty!");
+						return;
+					}
+
+					new Thread(() -> {
+						var list = new CatalogList(text);
+						var dbList = DBCatalogList.fromCatalogList(list);
+						getDatabase().getListDao().insert(dbList);
+
+						runOnUiThread(() -> callback.onListCreated(list));
+					}).start();
+
+					_dialog.dismiss();
+				}).show();
+
+		input.setCompletionCallback(dialog::performPositiveClick);
+	}
+
+	public static void requestDeleteList(Context context, @NonNull CatalogList list, Runnable callback) {
+		new DialogBuilder(context)
+				.setTitle("Delete \"" + list.getTitle() + "\"?")
+				.setMessage(R.string.sure_delete_list_description)
+				.setCancelButton(R.string.cancel, DialogBuilder::dismiss)
+				.setPositiveButton(R.string.delete, dialog -> {
+					new Thread(() -> {
+						var dbList = DBCatalogList.fromCatalogList(list);
+						getDatabase().getListDao().delete(dbList);
+
+						runOnUiThread(callback);
+					}).start();
+
+					callback.run();
+					dialog.dismiss();
+				})
+				.show();
+	}
+
+	public static void requestEditList(Context context, CatalogList list) {
+		new DialogBuilder(context);
+	}
+
+	public interface OnListCreatedListener {
+		void onListCreated(CatalogList list);
+	}
+
+	/** Tells whether the title is in any of the user's lists. Answers on the main thread. */
+	public static void loadBookmarkState(CatalogMedia media, java.util.function.Consumer<Boolean> callback) {
+		new Thread(() -> {
+			boolean saved = false;
+
+			try {
+				var progress = AweryApp.getDatabase().getMediaProgressDao().get(media.globalId);
+
+				if(progress != null) {
+					for(var list : AweryApp.getDatabase().getListDao().getAll()) {
+						if(!HIDDEN_LISTS.contains(list.getId()) && progress.isInList(list.getId())) {
+							saved = true;
+							break;
+						}
+					}
+				}
+			} catch(Exception ignored) {}
+
+			final var result = saved;
+			AweryLifecycle.runOnUiThread(() -> callback.accept(result));
+		}, "bookmark-state").start();
+	}
+
+	public static void openMediaBookmarkMenu(Context context, CatalogMedia media) {
+		openMediaBookmarkMenu(context, media, null);
+	}
+
+	/** @param onSaved called on the main thread once the choice is stored */
+	public static void openMediaBookmarkMenu(Context context, CatalogMedia media, @androidx.annotation.Nullable Runnable onSaved) {
+		new Thread(() -> {
+			var lists = stream(AweryApp.getDatabase().getListDao().getAll())
+					.filter(item -> !HIDDEN_LISTS.contains(item.getId()))
+					.toList();
+
+			var progressDao = AweryApp.getDatabase().getMediaProgressDao();
+			var __progress = progressDao.get(media.globalId);
+			if(__progress == null) __progress = new CatalogMediaProgress(media.globalId);
+			var progress = __progress;
+
+			runOnUiThread(() -> {
+				final var dialog = new AtomicReference<Dialog>();
+				var binding = PopupMediaBookmarkBinding.inflate(LayoutInflater.from(context));
+				var checked = new HashMap<String, Boolean>();
+
+				var createListView = (Callbacks.Callback1<CatalogList>) item -> {
+					var linear = new LinearLayoutCompat(context);
+					linear.setGravity(Gravity.CENTER_VERTICAL);
+					linear.setOrientation(LinearLayoutCompat.HORIZONTAL);
+
+					var checkbox = new MaterialCheckBox(context);
+					checkbox.setText(item.getTitle());
+					linear.addView(checkbox, createLinearParams(0, WRAP_CONTENT, 1));
+
+					var removeButton = new ImageView(context);
+					removeButton.setImageResource(R.drawable.ic_round_dots_vertical_24);
+					var color = resolveAttrColor(context, com.google.android.material.R.attr.colorOnSurface);
+					removeButton.setImageTintList(ColorStateList.valueOf(color));
+					removeButton.setBackgroundResource(R.drawable.ripple_circle_white);
+					linear.addView(removeButton, dpPx(38), dpPx(38));
+					setPadding(removeButton, dpPx(8));
+
+					removeButton.setOnClickListener(v -> requestDeleteList(context, item,
+							() -> binding.lists.removeView(linear)));
+
+					if(progress.isInList(item.getId())) {
+						checked.put(item.getId(), true);
+						checkbox.setChecked(true);
+					}
+
+					checkbox.setOnCheckedChangeListener((buttonView, isChecked) ->
+							checked.put(item.getId(), isChecked));
+
+					binding.lists.addView(linear);
+				};
+
+				for(var list : lists) {
+					createListView.run(list.toCatalogList());
+				}
+
+				binding.create.setOnClickListener(v -> requestCreateNewList(context, createListView::run));
+
+				var sheet = new BottomSheetDialog(context);
+				dialog.set(sheet);
+
+				sheet.setOnDismissListener(_dialog -> {
+					if(checked.isEmpty()) {
+						dialog.get().dismiss();
+						return;
+					}
+
+					new Thread(() -> {
+						try {
+							progress.clearLists();
+
+							for(var entry : checked.entrySet()) {
+								if(!entry.getValue()) continue;
+								progress.addToList(entry.getKey());
+							}
+
+							// Update poster, tags and so on...
+							getDatabase().getMediaDao().insert(DBCatalogMedia.fromCatalogMedia(media));
+
+							progressDao.insert(progress);
+							LibraryFragment.notifyDataChanged();
+							if(onSaved != null) AweryLifecycle.runOnUiThread(onSaved);
+
+							// Tell what happened, one list by name, several by count
+							var names = new java.util.ArrayList<String>();
+
+							for(var entry : checked.entrySet()) {
+								if(!entry.getValue()) continue;
+
+								for(var list : lists) {
+									if(list.getId().equals(entry.getKey())) names.add(list.toCatalogList().getTitle());
+								}
+							}
+
+							if(names.isEmpty()) Toasts.info(context, "Removed from your lists");
+							else if(names.size() == 1) Toasts.success(context, "Added to " + names.get(0));
+							else Toasts.success(context, "Added to " + names.size() + " lists");
+						} catch(Exception e) {
+							AweryApp.toast("Failed to save!");
+							Log.e("MediaUtils", "Failed to save bookmark", e);
+						}
+					}).start();
+				});
+
+				sheet.setContentView(binding.getRoot());
+				sheet.show();
+
+				DialogUtils.fixDialog(sheet);
+			});
+		}).start();
+	}
+}

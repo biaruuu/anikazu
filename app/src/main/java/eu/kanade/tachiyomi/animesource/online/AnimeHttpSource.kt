@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.animesource.online
 
-import com.mrboomdev.awery.extensions.support.yomi.YomiHelper
+import com.biaruuu.anikazu.extensions.support.yomi.YomiHelper
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage

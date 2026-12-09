@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.network
 
-import com.mrboomdev.awery.sdk.util.MimeTypes
+import com.biaruuu.anikazu.sdk.util.MimeTypes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.DeserializationStrategy

@@ -14,6 +14,6 @@ for round in 1 2 3 4; do
   adb exec-out screencap -p > screen$round.png || true
 done
 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top.log || true
-for f in crash1.log crash2.log crash3.log crash4.log; do echo "=== $f ==="; grep -E "Caused by|Exception|Error|Resources|mrboomdev" $f | cut -c1-300 | head -30; done
+for f in crash1.log crash2.log crash3.log crash4.log; do echo "=== $f ==="; grep -E "Caused by|Exception|Error|Resources|biaruuu" $f | cut -c1-300 | head -30; done
 adb logcat -d | grep -iE "anikazu|awery" | grep -E " E | W " | head -40
 exit 0

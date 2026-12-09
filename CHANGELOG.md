@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.17
+
+- New Anikazu logo: the blue A is now the launcher icon, the splash logo, the TV banner and the hero logo, white and cyan on a blue gradient
+- The code package is now com.biaruuu.anikazu instead of com.mrboomdev.awery, so errors and crash logs read Anikazu
+- AniList "Too Many Requests" no longer breaks a screen: the request is retried a few times with a short wait
+
 ## 1.18.16
 
 - Dub | Sub now also uses Kitsu: its streaming links list the dub and subtitle languages of each service, so anime with an English dub that the community list is missing are labelled Dub | Sub on the home cards, the hero and the details page

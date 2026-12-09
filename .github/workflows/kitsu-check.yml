@@ -1,0 +1,20 @@
+name: Kitsu check
+on: workflow_dispatch
+jobs:
+  kitsu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Does Kitsu list dubs and subs?
+        run: |
+          for al in 21 11061 40748; do
+            echo "=== AniList $al ==="
+            id=$(curl -s -H 'Accept: application/vnd.api+json' "https://kitsu.io/api/edge/mappings?filter%5BexternalSite%5D=anilist/anime&filter%5BexternalId%5D=$al&include=item" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['included'][0]['id'] if d.get('included') else 'none')")
+            echo "kitsu id: $id"
+            [ "$id" = none ] && continue
+            curl -s -H 'Accept: application/vnd.api+json' "https://kitsu.io/api/edge/anime/$id/streaming-links?page%5Blimit%5D=20" | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin)
+          for x in d.get('data',[]):
+              a=x['attributes']; print(a.get('url'), 'subs=',a.get('subs'), 'dubs=',a.get('dubs'))
+          print('links:',len(d.get('data',[])))"
+          done
