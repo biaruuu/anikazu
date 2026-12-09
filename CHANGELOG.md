@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.18.7
+
+- Captions are back to the old size (the larger text from 1.18.6 was removed)
+- Details page: dark gradient at the top and another one behind the title logo, so the buttons and the logo stay readable on any artwork
+- Details page: the line under the artwork now reads like Crunchyroll's: age rating, Dub | Sub or Subtitled, then up to 6 genres and themes
+- More Details opens a full page: the whole synopsis, Content Advisory (age rating and what the themes suggest), Duration (seasons and episodes), Audio and Subtitles
+- Watched episodes: dimmed thumbnail, a replay icon on it, and a dark "Watched" label in the corner instead of the length
+- The bottom button says "Rewatch E1" once every episode is watched, "Continue Watching E5" when you are part way, and "Start Watching E1" otherwise
+
 ## 1.18.6
 
 - Back to the faster, simpler loading of title logos, ratings and Dub | Sub from before 1.18.4. The AniList request cache and pacing, the row-wide prefetch and the saved logo cache were removed because they made the data arrive slower
