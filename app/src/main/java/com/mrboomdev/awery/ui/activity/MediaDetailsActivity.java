@@ -148,6 +148,20 @@ public class MediaDetailsActivity extends AppCompatActivity {
 
 		setContentView(root);
 
+		// Same DM Sans as the page it opened from
+		var family = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.dm_sans_family);
+
+		if(family != null) {
+			var regular = android.graphics.Typeface.create(family, android.graphics.Typeface.NORMAL);
+			var bold = android.graphics.Typeface.create(family, android.graphics.Typeface.BOLD);
+			bigTitle.setTypeface(bold);
+			barTitle.setTypeface(bold);
+
+			for(int i = 0; i < column.getChildCount(); i++) {
+				if(column.getChildAt(i) instanceof TextView text && text != bigTitle) text.setTypeface(regular);
+			}
+		}
+
 		ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
 			var bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
 			v.setPadding(0, bars.top, 0, bars.bottom);

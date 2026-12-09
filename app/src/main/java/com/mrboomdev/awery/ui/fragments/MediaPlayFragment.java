@@ -601,6 +601,25 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		}, "details-logo").start();
 	}
 
+	/** DM Sans on everything in the header, like Crunchyroll's text, keeping each view's bold or regular weight. */
+	private void applyFont(@NonNull View view) {
+		var family = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.dm_sans_family);
+		if(family == null) return;
+		applyFont(view, family);
+	}
+
+	private static void applyFont(@NonNull View view, @NonNull android.graphics.Typeface family) {
+		if(view instanceof TextView text) {
+			var current = text.getTypeface();
+			var bold = current != null && (current.isBold() || android.os.Build.VERSION.SDK_INT >= 28 && current.getWeight() >= 600);
+			text.setTypeface(android.graphics.Typeface.create(family, bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
+		}
+
+		if(view instanceof ViewGroup group) {
+			for(int i = 0; i < group.getChildCount(); i++) applyFont(group.getChildAt(i), family);
+		}
+	}
+
 	private void bindMeta(@NonNull LayoutWatchVariantsBinding binding, @NonNull com.mrboomdev.awery.util.MediaExtras.Extras extras) {
 		binding.heroFormat.setText(extras.rating());
 		binding.heroFormat.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
@@ -614,6 +633,9 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 	private void bindHeader(@NonNull LayoutWatchVariantsBinding binding) {
 		if(media == null) return;
 
+		applyFont(binding.getRoot());
+		if(barPlay != null) applyFont(barPlay);
+
 		binding.watchTitle.setText(media.getTitle());
 		if(topTitle != null) topTitle.setText(media.getTitle());
 		bindBottomBar(binding);
@@ -622,6 +644,11 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		var metrics = getResources().getDisplayMetrics();
 		binding.hero.getLayoutParams().height = isLandscape()
 				? (int) (metrics.heightPixels * .75f) : (int) Math.min(metrics.heightPixels * .56f, dpPx(520));
+
+		// The logo grows with the screen but never takes over the artwork
+		var heroHeight = binding.hero.getLayoutParams().height;
+		binding.heroLogo.setMaxWidth((int) Math.min(metrics.widthPixels * .62f, dpPx(340)));
+		binding.heroLogo.setMaxHeight((int) Math.min(heroHeight * .22f, dpPx(150)));
 
 		Glide.with(binding.heroImage).load(media.getBestPoster()).into(binding.heroImage);
 		loadHdHero(binding);
@@ -634,7 +661,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 
 		binding.heroScrim.setBackground(new android.graphics.drawable.GradientDrawable(
 				android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-				new int[]{ 0xCC000000, 0x80000000, 0x00000000, 0x00000000, 0x4D000000, base | 0xB3000000, base | 0xE6000000, scrimColor }));
+				new int[]{ 0xFA000000, 0xCC000000, 0x73000000, 0x00000000, 0x00000000, 0x33000000, base | 0xAA000000, base | 0xE6000000, scrimColor }));
 
 		ViewUtil.setTopMargin(binding.heroBack, topInset + dpPx(12));
 		ViewUtil.setTopMargin(binding.heroMute, topInset + dpPx(12));
@@ -644,7 +671,12 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 			var stars = Math.max(0f, Math.min(5f, media.averageScore / 2f));
 			binding.heroStars.setRating(stars);
 			binding.heroStars.setVisibility(View.VISIBLE);
-			binding.heroRating.setText(String.format(java.util.Locale.US, "Average: %.1f", stars));
+			var prefix = "Average: ";
+			var value = String.format(java.util.Locale.US, "%.1f", stars);
+			var rating = new android.text.SpannableString(prefix + value);
+			rating.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), prefix.length(), rating.length(), 0);
+			rating.setSpan(new android.text.style.RelativeSizeSpan(1.45f), prefix.length(), rating.length(), 0);
+			binding.heroRating.setText(rating);
 			binding.heroRating.setVisibility(View.VISIBLE);
 		} else {
 			binding.heroRating.setVisibility(View.GONE);
@@ -659,7 +691,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		if(media.genres != null) allGenres.addAll(media.genres);
 		if(media.tags != null) for(var tag : media.tags) if(tag.getName() != null) allGenres.add(tag.getName());
 
-		var genres = String.join(", ", new java.util.ArrayList<>(allGenres).subList(0, Math.min(6, allGenres.size())));
+		var genres = String.join(", ", new java.util.ArrayList<>(allGenres).subList(0, Math.min(4, allGenres.size())));
 		binding.watchTagline.setText(genres);
 		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
 

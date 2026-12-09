@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.8
+
+- Details page restyled to match Crunchyroll more closely: a much darker gradient at the top, another behind the title logo, and the logo now scales with the screen instead of filling it
+- The line under the artwork stays on one line (age rating, Dub | Sub, up to 4 genres) and shrinks to fit, instead of wrapping into a column
+- Average rating shows the number large and bold, My List and Share labels are bold, the bottom button has a dark fade behind it so episodes no longer show through
+- DM Sans font on the details page and the More Details page, the same look as Crunchyroll's text
+
 ## 1.18.7
 
 - Captions are back to the old size (the larger text from 1.18.6 was removed)
