@@ -29,17 +29,28 @@
             android:scaleType="centerCrop"
             tools:src="@tools:sample/backgrounds/scenic" />
 
+        <ImageView
+            android:id="@+id/badge_replay"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_round_refresh_24"
+            android:visibility="gone"
+            app:tint="#FFFFFF"
+            tools:visibility="visible" />
+
         <TextView
             android:id="@+id/badge_watched"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_margin="6dp"
-            android:background="@drawable/episode_badge_bg"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="3dp"
-            android:text="✓ Watched"
+            android:layout_gravity="bottom|end"
+            android:background="#CC000000"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="4dp"
+            android:text="Watched"
             android:textColor="#FFFFFF"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:visibility="gone"
             tools:visibility="visible" />
 

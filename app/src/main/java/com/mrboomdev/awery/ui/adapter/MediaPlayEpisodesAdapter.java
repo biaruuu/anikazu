@@ -232,8 +232,14 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 
 		public void updateProgress() {
 			long progress = Objects.requireNonNullElse(progresses.get(item), 0L);
-			binding.badgeWatched.setVisibility(progress != 0 ? View.VISIBLE : View.GONE);
-			binding.bannerWrapper.setAlpha((progress != 0) ? .6f : 1);
+			var watched = progress != 0;
+
+			// Like Crunchyroll: the thumbnail is dimmed, a replay icon sits on it and "Watched" replaces the length
+			binding.badgeWatched.setVisibility(watched ? View.VISIBLE : View.GONE);
+			binding.badgeReplay.setVisibility(watched ? View.VISIBLE : View.GONE);
+			binding.banner.setAlpha(watched ? .4f : 1f);
+			binding.bannerWrapper.setAlpha(1f);
+			binding.badgeDuration.setVisibility(watched || binding.badgeDuration.getText().length() == 0 ? View.GONE : View.VISIBLE);
 		}
 
 		@SuppressLint("SetTextI18n")
@@ -251,6 +257,7 @@ public class MediaPlayEpisodesAdapter extends RecyclerView.Adapter<MediaPlayEpis
 			var duration = item.getMeta() != null ? item.getMeta().trim() : "";
 			binding.badgeDuration.setText(duration);
 			binding.badgeDuration.setVisibility(duration.isEmpty() ? View.GONE : View.VISIBLE);
+			updateProgress();
 
 			var meta = new StringBuilder();
 

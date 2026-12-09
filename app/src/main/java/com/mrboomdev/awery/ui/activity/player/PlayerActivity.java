@@ -337,9 +337,6 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		var width = getResources().getConfiguration().smallestScreenWidthDp;
 		var scale = Math.max(1f, Math.min(1.6f, width / 380f));
 
-		// Captions keep a crisp, readable size relative to the picture
-		binding.subtitleView.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * (1.08f + (scale - 1f) * .2f));
-
 		var skip = binding.skipSegment;
 		skip.setTextSize(12 * scale);
 		skip.setIconSize((int) (16 * scale * getResources().getDisplayMetrics().density));

@@ -601,6 +601,15 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		}, "details-logo").start();
 	}
 
+	private void bindMeta(@NonNull LayoutWatchVariantsBinding binding, @NonNull com.mrboomdev.awery.util.MediaExtras.Extras extras) {
+		binding.heroFormat.setText(extras.rating());
+		binding.heroFormat.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
+
+		var audio = extras.audio() == null ? "Subtitled" : extras.audio();
+		binding.heroStatus.setText(com.mrboomdev.awery.util.Diamonds.format("\u2022 " + audio + " \u2022"));
+		binding.heroStatus.setVisibility(View.VISIBLE);
+	}
+
 	/** Title, tagline and description come from AniList, no searching is involved. */
 	private void bindHeader(@NonNull LayoutWatchVariantsBinding binding) {
 		if(media == null) return;
@@ -620,9 +629,12 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		var scrimColor = com.mrboomdev.awery.app.AweryApp.resolveAttrColor(requireContext(),
 				com.google.android.material.R.attr.colorSurface);
 
+		// Dark at the top so the buttons read on any artwork, and dark again behind the logo, the middle stays clear
+		var base = scrimColor & 0x00FFFFFF;
+
 		binding.heroScrim.setBackground(new android.graphics.drawable.GradientDrawable(
 				android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-				new int[]{ 0x00000000, 0x00000000, 0x00000000, (scrimColor & 0x00FFFFFF) | 0xCC000000, scrimColor }));
+				new int[]{ 0xCC000000, 0x80000000, 0x00000000, 0x00000000, 0x4D000000, base | 0xB3000000, base | 0xE6000000, scrimColor }));
 
 		ViewUtil.setTopMargin(binding.heroBack, topInset + dpPx(12));
 		ViewUtil.setTopMargin(binding.heroMute, topInset + dpPx(12));
@@ -642,32 +654,23 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		// Rectangular quality badge like the age rating on Crunchyroll, the year goes with the status
 		binding.heroFormat.setVisibility(View.INVISIBLE);
 
+		// Age rating, "Dub | Sub" and a long list of genres, like Crunchyroll
+		var allGenres = new java.util.LinkedHashSet<String>();
+		if(media.genres != null) allGenres.addAll(media.genres);
+		if(media.tags != null) for(var tag : media.tags) if(tag.getName() != null) allGenres.add(tag.getName());
+
+		var genres = String.join(", ", new java.util.ArrayList<>(allGenres).subList(0, Math.min(6, allGenres.size())));
+		binding.watchTagline.setText(genres);
+		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
+
 		var requested = media;
+		var quick = com.mrboomdev.awery.util.MediaExtras.quick(media);
+		bindMeta(binding, quick);
+
 		com.mrboomdev.awery.util.MediaExtras.load(requireContext(), media, extras -> {
 			if(!isAdded() || requested != media) return;
-			binding.heroFormat.setText(extras.rating());
-			binding.heroFormat.setVisibility(extras.rating() == null ? View.GONE : View.VISIBLE);
+			bindMeta(binding, extras);
 		});
-
-		var status = media.status == null ? "" : switch(media.status) {
-			case ONGOING -> "Airing";
-			case COMPLETED -> "Finished";
-			case COMING_SOON -> "Upcoming";
-			case PAUSED -> "On hiatus";
-			case CANCELLED -> "Cancelled";
-			default -> "";
-		};
-
-		var year = media.releaseDate != null ? String.valueOf(media.releaseDate.get(java.util.Calendar.YEAR)) : "";
-		var statusLine = (year.isEmpty() ? "" : year) + (year.isEmpty() || status.isEmpty() ? "" : " \u2022 ") + status;
-		binding.heroStatus.setText(com.mrboomdev.awery.util.Diamonds.format("\u2022 " + statusLine));
-		binding.heroStatus.setVisibility(statusLine.isEmpty() ? View.GONE : View.VISIBLE);
-
-		var genres = media.genres != null && !media.genres.isEmpty()
-				? String.join(", ", media.genres.subList(0, Math.min(3, media.genres.size()))) : "";
-
-		binding.watchTagline.setText(com.mrboomdev.awery.util.Diamonds.format("\u2022 " + genres));
-		binding.watchTagline.setVisibility(genres.isEmpty() ? View.GONE : View.VISIBLE);
 
 		loadLogo(binding);
 		startTrailer(binding);
@@ -694,14 +697,24 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		} else {
 			binding.watchDescription.setText(android.text.Html.fromHtml(media.description, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim());
 
-			View.OnClickListener toggle = v -> {
-				var expanded = binding.watchDescription.getMaxLines() > 3;
-				binding.watchDescription.setMaxLines(expanded ? 3 : 100);
-				binding.descriptionMore.setText(expanded ? "More Details" : "Less");
+			// "More Details" opens the full page: synopsis, Content Advisory, Duration, Audio and Subtitles
+			View.OnClickListener more = v -> {
+				var all = new java.util.LinkedHashSet<String>();
+				if(media.genres != null) all.addAll(media.genres);
+				if(media.tags != null) for(var tag : media.tags) if(tag.getName() != null) all.add(tag.getName());
+
+				var extras = com.mrboomdev.awery.util.MediaExtras.quick(media);
+				var id = media.getId("anilist");
+
+				com.mrboomdev.awery.ui.activity.MediaDetailsActivity.launch(requireContext(), media.getTitle(),
+						android.text.Html.fromHtml(media.description, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim(),
+						extras.rating(), extras.audio(), new ArrayList<>(all),
+						shownEpisodes == null ? 0 : shownEpisodes.size(),
+						id != null && id.matches("\\d+") ? Integer.parseInt(id) : -1);
 			};
 
-			binding.watchDescription.setOnClickListener(toggle);
-			binding.descriptionMore.setOnClickListener(toggle);
+			binding.watchDescription.setOnClickListener(more);
+			binding.descriptionMore.setOnClickListener(more);
 		}
 
 		loadSeasons(binding);
@@ -1110,13 +1123,32 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 							binding.playFirst.setEnabled(true);
 							binding.playFirst.setText("Start Watching E" + (int) first.getNumber());
 
-							// "Continue watching E5" when something was already started
+							// "Continue Watching E5" when something was started, "Rewatch E1" once everything was watched
 							new Thread(() -> {
 								var progress = com.mrboomdev.awery.app.AweryApp.getDatabase().getMediaProgressDao().get(media.globalId);
 								if(progress == null || progress.lastEpisode == null || progress.lastEpisode < 1) return;
 
+								var everythingWatched = true;
+
+								for(var candidate : list) {
+									var value = progress.progresses.get(candidate.getNumber());
+
+									if(value == null || value != -1L) {
+										everythingWatched = false;
+										break;
+									}
+								}
+
 								var number = (int) (float) progress.lastEpisode;
+								var rewatch = everythingWatched;
+
 								runOnUiThread(() -> {
+									if(rewatch) {
+										binding.playFirst.setText("Rewatch E" + (int) first.getNumber());
+										binding.playFirst.setOnClickListener(v -> onEpisodeSelected(first, list));
+										return;
+									}
+
 									for(var candidate : list) {
 										if(candidate.getNumber() != number) continue;
 

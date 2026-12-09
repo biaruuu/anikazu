@@ -125,6 +125,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.activity.MediaDetailsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.activity.SeasonsActivity"
             android:exported="false" />
 
