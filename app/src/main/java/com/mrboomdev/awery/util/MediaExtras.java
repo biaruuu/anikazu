@@ -24,9 +24,16 @@ public final class MediaExtras {
 
 	// Cards that are on screen are served first, the background warm up uses its own threads
 	private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
-	private static final ExecutorService WARMUP = Executors.newFixedThreadPool(3);
+	private static final ExecutorService WARMUP = Executors.newFixedThreadPool(2);
 	private static final Map<String, Extras> CACHE = new ConcurrentHashMap<>();
-	private static final Map<String, java.util.List<Consumer<Extras>>> WAITING = new ConcurrentHashMap<>();
+	private static final Map<String, Job> WAITING = new ConcurrentHashMap<>();
+
+	/** One lookup per title. Whoever gets a free thread first runs it; the others only wait for the answer */
+	private static final class Job {
+		final java.util.List<Consumer<Extras>> callbacks = new java.util.ArrayList<>();
+		final java.util.concurrent.atomic.AtomicBoolean claimed = new java.util.concurrent.atomic.AtomicBoolean();
+		boolean done;
+	}
 	private static volatile boolean diskLoaded;
 	private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -76,7 +83,7 @@ public final class MediaExtras {
 		var count = 0;
 
 		for(var media : items) {
-			if(count++ >= 40) break;
+			if(count++ >= 24) break;
 			if(media == null || media.getTitle() == null) continue;
 			start(context, media, null, WARMUP);
 		}
@@ -112,76 +119,90 @@ public final class MediaExtras {
 			return;
 		}
 
-		// The same title is only looked up once, every card that wants it waits for that one answer
-		var waiting = WAITING.get(key);
+		Job job;
+		var created = false;
 
-		if(waiting != null) {
-			synchronized(waiting) {
-				if(WAITING.get(key) == waiting) {
-					if(callback != null) waiting.add(callback);
-					return;
+		while(true) {
+			job = WAITING.get(key);
+
+			if(job == null) {
+				var fresh = new Job();
+				if(WAITING.putIfAbsent(key, fresh) != null) continue;
+				job = fresh;
+				created = true;
+			}
+
+			synchronized(job) {
+				if(job.done) {
+					// It finished a moment ago
+					var answer = CACHE.get(key);
+					if(answer != null) {
+						if(callback != null) callback.accept(answer);
+						return;
+					}
+
+					WAITING.remove(key, job);
+					continue;
 				}
+
+				if(callback != null) job.callbacks.add(callback);
 			}
+
+			break;
 		}
 
-		// It may have been answered while we were checking
-		cached = CACHE.get(key);
+		// A card on screen must not wait behind the background warm up: it queues the same job on its own threads
+		if(!created && pool == WARMUP) return;
 
-		if(cached != null) {
-			if(callback != null) callback.accept(cached);
-			return;
+		var work = job;
+		var task = (Runnable) () -> run(app, media, key, work);
+		pool.execute(task);
+	}
+
+	private static void run(@NonNull Context app, @NonNull CatalogMedia media, @NonNull String key, @NonNull Job job) {
+		if(!job.claimed.compareAndSet(false, true)) return;
+
+		String logo = null, rating = null, audio = null;
+
+		var titles = new java.util.ArrayList<String>();
+		if(media.getTitle() != null) titles.add(media.getTitle());
+		for(var title : media.titles) if(title != null && !titles.contains(title)) titles.add(title);
+
+		// A failed request is not remembered, so one more try before giving up on the artwork
+		for(int attempt = 0; attempt < 3 && logo == null; attempt++) {
+			try { logo = TitleLogo.find(app, titles); } catch(Exception ignored) {}
+			if(logo == null && attempt < 2) try { Thread.sleep(700L * (attempt + 1)); } catch(InterruptedException ignored) {}
 		}
 
-		var list = new java.util.ArrayList<Consumer<Extras>>();
-		if(callback != null) list.add(callback);
+		try { rating = TitleLogo.rating(app, titles); } catch(Exception ignored) {}
+		// The MAL-Dubs list covers every server; without data the anime is subtitled only
+		try { audio = DubList.label(app, media); } catch(Exception ignored) {}
+		if(audio == null) audio = "Subtitled";
 
-		if(WAITING.putIfAbsent(key, list) != null) {
-			start(app, media, callback, pool);
-			return;
+		if(rating == null) rating = estimate(media);
+
+		var result = new Extras(logo, rating, audio);
+
+		if(logo != null) {
+			CACHE.put(key, result);
+			saveDisk(app, key, result);
+
+			// The picture is downloaded now too, so it is drawn without waiting once the card shows
+			var url = logo;
+			MAIN.post(() -> {
+				try { com.bumptech.glide.Glide.with(app).load(url).override(400, 160).preload(400, 160); } catch(Throwable ignored) {}
+			});
 		}
 
-		pool.execute(() -> {
-			String logo = null, rating = null, audio = null;
+		java.util.List<Consumer<Extras>> callbacks;
 
-			var titles = new java.util.ArrayList<String>();
-			if(media.getTitle() != null) titles.add(media.getTitle());
-			for(var title : media.titles) if(title != null && !titles.contains(title)) titles.add(title);
+		synchronized(job) {
+			job.done = true;
+			callbacks = new java.util.ArrayList<>(job.callbacks);
+			WAITING.remove(key, job);
+		}
 
-			// A failed request is not remembered, so one more try before giving up on the artwork
-			for(int attempt = 0; attempt < 3 && logo == null; attempt++) {
-				try { logo = TitleLogo.find(app, titles); } catch(Exception ignored) {}
-				if(logo == null && attempt < 2) try { Thread.sleep(700L * (attempt + 1)); } catch(InterruptedException ignored) {}
-			}
-
-			try { rating = TitleLogo.rating(app, titles); } catch(Exception ignored) {}
-			// The MAL-Dubs list covers every server; without data the anime is subtitled only
-			try { audio = DubList.label(app, media); } catch(Exception ignored) {}
-			if(audio == null) audio = "Subtitled";
-
-			if(rating == null) rating = estimate(media);
-
-			var result = new Extras(logo, rating, audio);
-
-			if(logo != null) {
-				CACHE.put(key, result);
-				saveDisk(app, key, result);
-
-				// The picture is downloaded now too, so it is drawn without waiting once the card shows
-				var url = logo;
-				MAIN.post(() -> {
-					try { com.bumptech.glide.Glide.with(app).load(url).override(400, 160).preload(400, 160); } catch(Throwable ignored) {}
-				});
-			}
-
-			java.util.List<Consumer<Extras>> callbacks;
-
-			synchronized(list) {
-				callbacks = new java.util.ArrayList<>(list);
-				WAITING.remove(key);
-			}
-
-			MAIN.post(() -> { for(var c : callbacks) c.accept(result); });
-		});
+		MAIN.post(() -> { for(var c : callbacks) c.accept(result); });
 	}
 
 	/** Without a TMDB rating, a rough guess from the genres so the badge is never empty. */

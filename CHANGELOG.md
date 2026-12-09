@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.14
+
+- Fixed title artwork (TMDB logos) not showing on cards: cards on screen could wait behind the background warm up. Now a visible card always gets its own lookup right away, and the warm up only fills in the rest with fewer, lighter requests
+
 ## 1.18.13
 
 - The new blue logo now shows in the top corner of the home hero (it was still the old mascot there)
