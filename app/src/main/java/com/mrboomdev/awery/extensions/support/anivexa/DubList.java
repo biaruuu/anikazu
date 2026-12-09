@@ -38,31 +38,36 @@ public final class DubList {
 	@Nullable
 	public static String label(Context context, CatalogMedia media) {
 		int mal = 0;
+		String anilist = null;
 
 		try {
 			var direct = media.getId("mal");
+			anilist = media.getId("anilist");
 
 			if(direct != null && direct.matches("\\d+")) mal = Integer.parseInt(direct);
-			else {
-				var anilist = media.getId("anilist");
+			else if(anilist != null) {
+				var known = MAL.get(anilist);
 
-				if(anilist != null) {
-					var known = MAL.get(anilist);
-
-					if(known == null) {
-						var info = AniMedia.load(context, anilist);
-						known = info.idMal != null ? info.idMal : 0;
-						MAL.put(anilist, known);
-					}
-
-					mal = known;
+				if(known == null) {
+					var info = AniMedia.load(context, anilist);
+					known = info.idMal != null ? info.idMal : 0;
+					MAL.put(anilist, known);
 				}
-			}
-		} catch(Exception e) {
-			return null;
-		}
 
-		return label(context, mal);
+				mal = known;
+			}
+		} catch(Exception ignored) {}
+
+		var base = mal > 0 ? label(context, mal) : null;
+
+		// Kitsu's streaming links add the dubs the community list does not have yet
+		KitsuAudio.Result kitsu = null;
+
+		if(anilist != null && anilist.matches("\\d+")) kitsu = KitsuAudio.find(context, "anilist/anime", anilist);
+		else if(mal > 0) kitsu = KitsuAudio.find(context, "myanimelist/anime", String.valueOf(mal));
+
+		if(kitsu != null && kitsu.englishDub() && (base == null || base.equals("Subtitled"))) return "Dub | Sub";
+		return base;
 	}
 
 	/** "Dub | Sub", "Partial Dub | Sub" or "Subtitled". Null when the list could not be loaded. Blocking. */

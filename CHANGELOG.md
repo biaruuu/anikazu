@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.16
+
+- Dub | Sub now also uses Kitsu: its streaming links list the dub and subtitle languages of each service, so anime with an English dub that the community list is missing are labelled Dub | Sub on the home cards, the hero and the details page
+
 ## 1.18.15
 
 - More Details now carries the same kind of information as Crunchyroll's page, all from AniList: release season and year, studio, source, format and episode length, status, next episode date, score, the full genre list and the original manga
