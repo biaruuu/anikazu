@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.18
+
+- Captions look the same on every server: white text on a black box, regular weight, one standard size, always at the bottom. Sizes, colours and positions set inside the subtitle files are ignored, so no server shows huge captions any more
+- Fixed the home screen "Parser has crashed! Server is down!": when AniList answers with an error page or "Too Many Requests", the request is retried up to four times before the error is shown
+
 ## 1.18.17
 
 - New Anikazu logo: the blue A is now the launcher icon, the splash logo, the TV banner and the hero logo, white and cyan on a blue gradient

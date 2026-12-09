@@ -142,15 +142,18 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		binding.aspectRatioFrame.setAspectRatio(16f / 9f);
 		binding.aspectRatioFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
 
-		binding.subtitleView.setUserDefaultStyle();
-		binding.subtitleView.setUserDefaultTextSize();
 		applyLookAndSize();
-		// YouTube-like captions: white text with a soft outline, no heavy box
-		if(!AwerySettings.getInstance().getBoolean(AwerySettings.player.CLASSIC_SUBTITLES)) {
-			binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
-					Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
-					androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null));
-		}
+
+		// One caption look for every server: white text on a black box, regular weight, a size that scales with the screen.
+		// The size, colours and position the subtitle file asks for are ignored, they made some servers' captions huge.
+		binding.subtitleView.setApplyEmbeddedStyles(false);
+		binding.subtitleView.setApplyEmbeddedFontSizes(false);
+		binding.subtitleView.setFractionalTextSize(0.047f);
+		binding.subtitleView.setBottomPaddingFraction(0.07f);
+		binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
+				Color.WHITE, 0xE6000000, Color.TRANSPARENT,
+				androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK,
+				android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)));
 
 		var audioAttributes = new AudioAttributes.Builder()
 				.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -404,7 +407,23 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	@Override
 	public void onCues(@NonNull CueGroup cueGroup) {
-		binding.subtitleView.setCues(cueGroup.cues);
+		// Every text caption goes to the same spot at the bottom with the standard size, whatever the file says
+		var fixed = new java.util.ArrayList<androidx.media3.common.text.Cue>(cueGroup.cues.size());
+
+		for(var cue : cueGroup.cues) {
+			if(cue.bitmap != null) fixed.add(cue);
+			else fixed.add(cue.buildUpon()
+					.setLine(androidx.media3.common.text.Cue.DIMEN_UNSET, androidx.media3.common.text.Cue.TYPE_UNSET)
+					.setPosition(androidx.media3.common.text.Cue.DIMEN_UNSET)
+					.setPositionAnchor(androidx.media3.common.text.Cue.TYPE_UNSET)
+					.setLineAnchor(androidx.media3.common.text.Cue.TYPE_UNSET)
+					.setTextSize(androidx.media3.common.text.Cue.DIMEN_UNSET, androidx.media3.common.text.Cue.TYPE_UNSET)
+					.setSize(androidx.media3.common.text.Cue.DIMEN_UNSET)
+					.setTextAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
+					.build());
+		}
+
+		binding.subtitleView.setCues(fixed);
 	}
 
 	@Override

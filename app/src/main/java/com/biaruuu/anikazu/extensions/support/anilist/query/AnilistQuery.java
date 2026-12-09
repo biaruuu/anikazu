@@ -70,21 +70,23 @@ public abstract class AnilistQuery<T> {
 				.callAsync(context, new HttpClient.HttpCallback() {
 					@Override
 					public void onResponse(HttpClient.HttpResponse response) {
-						if(!response.getText().startsWith("{")) {
-							throw new InvalidSyntaxException(getAnyContext().getString(R.string.server_down));
-						}
+						var text = response.getText();
 
-						// AniList says "Too Many Requests": wait a moment and ask again instead of failing the screen
-						if(attempt < 3 && response.getText().contains("Too Many Requests")) {
+						// AniList says "Too Many Requests", or answers with a page instead of data: wait and ask again
+						if(attempt < 4 && (text == null || !text.startsWith("{") || text.contains("Too Many Requests"))) {
 							new Thread(() -> {
-								try { Thread.sleep(1500L * (attempt + 1)); } catch(InterruptedException ignored) {}
+								try { Thread.sleep(1200L * (attempt + 1)); } catch(InterruptedException ignored) {}
 								executeQueryHttp(context, callback, attempt + 1);
 							}, "anilist-retry").start();
 
 							return;
 						}
 
-						callback.onResponse(response.getText());
+						if(text == null || !text.startsWith("{")) {
+							throw new InvalidSyntaxException(getAnyContext().getString(R.string.server_down));
+						}
+
+						callback.onResponse(text);
 					}
 
 					@Override
