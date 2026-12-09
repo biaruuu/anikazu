@@ -231,7 +231,7 @@
         {
           "key": "auto_skip",
           "type": "boolean",
-          "boolean_value": true,
+          "boolean_value": false,
           "title": "Auto skip",
           "icon": "ic_fast_forward_outlined",
           "description": "Skip intros and outros automatically."

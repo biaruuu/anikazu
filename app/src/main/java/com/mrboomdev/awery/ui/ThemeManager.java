@@ -102,4 +102,17 @@ public class ThemeManager {
 			return res;
 		}
 	}
+
+	/** The accent color of the palette the user picked, for views that do not follow the activity theme. */
+	public static int accentColor(Context context) {
+		try {
+			var saved = AwerySettings.getInstance(context).getString(AwerySettings.theme.THEME_PALLET, DEFAULT_THEME.name());
+			var pink = "PINK".equals(saved);
+			return androidx.core.content.ContextCompat.getColor(context, pink
+					? com.mrboomdev.awery.R.color.cr_pink_color_primary
+					: com.mrboomdev.awery.R.color.cr_blue_color_primary);
+		} catch(Throwable t) {
+			return 0xFF3D8BFF;
+		}
+	}
 }

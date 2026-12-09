@@ -113,7 +113,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			.setAllowCrossProtocolRedirects(true)
 			.setUserAgent(com.mrboomdev.awery.data.Constants.DEFAULT_UA);
 	protected int doubleTapSeek, bigSeek;
-	private boolean autoSkip = true, autoPlay = true, autoNext = true, holdAutoPlay, firstPlayback = true;
+	private boolean autoSkip = false, autoPlay = true, autoNext = true, holdAutoPlay, firstPlayback = true;
 	@Nullable private CatalogEpisode nextEpisode;
 	private boolean updatingAudio;
 	private final java.util.Set<Object> autoSkipped = new java.util.HashSet<>();
@@ -144,6 +144,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		binding.subtitleView.setUserDefaultStyle();
 		binding.subtitleView.setUserDefaultTextSize();
+		applyLookAndSize();
 		// YouTube-like captions: white text with a soft outline, no heavy box
 		if(!AwerySettings.getInstance().getBoolean(AwerySettings.player.CLASSIC_SUBTITLES)) {
 			binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
@@ -327,11 +328,41 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		controller.showUiTemporarily();
 	}
 
+	/** Blue accent on the seek bar and sizes that grow with the screen, so a tablet is not a stretched phone. */
+	private void applyLookAndSize() {
+		var accent = com.mrboomdev.awery.ui.ThemeManager.accentColor(this);
+		binding.slider.setPlayedColor(accent);
+		binding.slider.setScrubberColor(accent);
+
+		var width = getResources().getConfiguration().smallestScreenWidthDp;
+		var scale = Math.max(1f, Math.min(1.6f, width / 380f));
+
+		// Captions keep a crisp, readable size relative to the picture
+		binding.subtitleView.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * (1.08f + (scale - 1f) * .2f));
+
+		var skip = binding.skipSegment;
+		skip.setTextSize(12 * scale);
+		skip.setIconSize((int) (16 * scale * getResources().getDisplayMetrics().density));
+		skip.setCornerRadius((int) (17 * scale * getResources().getDisplayMetrics().density));
+		var skipParams = skip.getLayoutParams();
+		skipParams.height = (int) (34 * scale * getResources().getDisplayMetrics().density);
+		skip.setLayoutParams(skipParams);
+		skip.setStrokeColor(android.content.res.ColorStateList.valueOf(accent));
+	}
+
 	private void loadSettings() {
 		var prefs = AwerySettings.getInstance(this);
 
 		doubleTapSeek = prefs.getInt(AwerySettings.player.DOUBLE_TAP_SEEK_LENGTH);
 		bigSeek = 0;
+
+		// Auto skip used to be on by default and got saved that way. It is off unless the user turns it on now
+		if(!prefs.contains("settings_player_auto_skip_off_by_default")) {
+			prefs.setBoolean(AwerySettings.player.AUTO_SKIP, false);
+			prefs.setBoolean("settings_player_auto_skip_off_by_default", true);
+			prefs.saveSync();
+		}
+
 		autoSkip = prefs.getBoolean(AwerySettings.player.AUTO_SKIP);
 		autoPlay = prefs.getBoolean(AwerySettings.player.AUTO_PLAY);
 		autoNext = prefs.getBoolean(AwerySettings.player.AUTO_NEXT);
@@ -447,6 +478,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	public void selectResolution(int height) {
 		var params = player.getTrackSelectionParameters().buildUpon()
 				.clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+				.setForceHighestSupportedBitrate(true)
 				.setMaxVideoSize(Integer.MAX_VALUE, Integer.MAX_VALUE);
 
 		if(height == 0) {
@@ -614,6 +646,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		// Subtitles are turned on automatically, English tracks are sorted first
 		player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+				.setForceHighestSupportedBitrate(true)
+				.setMaxVideoSize(Integer.MAX_VALUE, Integer.MAX_VALUE)
 				.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, hardsub)
 				.setPreferredTextLanguage("en")
 				.build());

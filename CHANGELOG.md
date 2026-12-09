@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.6
+
+- Player: Auto skip is off by default (it is also switched off once for everyone who had it saved as on). Turn it on in the player settings if you want it
+- Player: always asks for the highest quality stream, never starts low
+- Player: the seek bar and the skip button use your color (blue by default, pink if you pick it); captions are a little larger and sharper
+- Player: the skip button, its icon and the captions scale with the screen size, so tablets and large phones look right
+
 ## 1.18.5
 
 - Title logo and Dub | Sub now show on every card: a card shows its title and a first guess at once, and the real data replaces it as soon as it arrives. If a logo image can't be downloaded, the title is shown as bold text instead of an empty space
