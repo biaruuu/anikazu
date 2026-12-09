@@ -59,6 +59,12 @@ final class AniMedia {
 		return parse(anilistId, data);
 	}
 
+	/** Everything AniList knows for a Crunchyroll style "More Details" page. Blocking. */
+	public static JSONObject details(Context context, int anilistId) throws Exception {
+		var data = query(context, "query($id:Int){Media(id:$id,type:ANIME){season seasonYear source format status episodes duration averageScore genres studios(isMain:true){nodes{name}} startDate{year month day} endDate{year month day} nextAiringEpisode{episode airingAt} relations{edges{relationType(version:2) node{id type format title{english romaji}}}}}}", String.valueOf(anilistId));
+		return data.getJSONObject("Media");
+	}
+
 	private static JSONObject loadData(Context context, String anilistId) throws Exception {
 		return query(context, "query($id:Int){Media(id:$id,type:ANIME){id idMal title{english romaji native} status format episodes duration synonyms bannerImage coverImage{extraLarge} startDate{year month day} nextAiringEpisode{episode airingAt} streamingEpisodes{title thumbnail}}}", anilistId);
 	}

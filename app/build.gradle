@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId "com.biaruuu.anikazu"
         targetSdk 34
-        versionName "1.18.14-Beta"
+        versionName "1.18.15-Beta"
         // TMDB key (optional): GitHub secret TMDB_API_KEY in CI, or -PTMDB_API_KEY / env var locally.
         def tmdbKey = (System.getenv("TMDB_API_KEY") ?: (project.findProperty("TMDB_API_KEY") ?: "")).toString().trim()
         buildConfigField "String", "TMDB_API_KEY", "\"" + tmdbKey + "\""

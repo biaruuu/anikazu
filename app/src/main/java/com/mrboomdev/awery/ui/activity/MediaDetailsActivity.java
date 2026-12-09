@@ -168,6 +168,82 @@ public class MediaDetailsActivity extends AppCompatActivity {
 			return insets;
 		});
 
+		// The rest of the details come from AniList, laid out the way Crunchyroll's More Details page is
+		if(anilistId > 0) {
+			new Thread(() -> {
+				try {
+					var media = com.mrboomdev.awery.extensions.support.anivexa.AniMedia.details(getApplicationContext(), anilistId);
+					var rows = new java.util.LinkedHashMap<String, String>();
+
+					var season = media.optString("season", "");
+					var year = media.optInt("seasonYear", 0);
+					if(!season.isEmpty() && year > 0) rows.put("Released", season.charAt(0) + season.substring(1).toLowerCase(java.util.Locale.ROOT) + " " + year);
+					else if(year > 0) rows.put("Released", String.valueOf(year));
+
+					var studios = media.optJSONObject("studios");
+					var names = new java.util.ArrayList<String>();
+					var nodes = studios == null ? null : studios.optJSONArray("nodes");
+					for(int i = 0; nodes != null && i < nodes.length(); i++) names.add(nodes.getJSONObject(i).optString("name"));
+					if(!names.isEmpty()) rows.put("Studio", String.join(", ", names));
+
+					var source = media.optString("source", "");
+					if(!source.isEmpty() && !source.equals("null")) rows.put("Source", pretty(source));
+
+					var format = media.optString("format", "");
+					var length = media.optInt("duration", 0);
+					if(!format.isEmpty() && !format.equals("null")) rows.put("Format", pretty(format) + (length > 0 ? " \u2022 " + length + " min per episode" : ""));
+
+					var status = media.optString("status", "");
+					if(!status.isEmpty() && !status.equals("null")) rows.put("Status", pretty(status));
+
+					var next = media.optJSONObject("nextAiringEpisode");
+					if(next != null) {
+						var date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+								.format(new java.util.Date(next.optLong("airingAt") * 1000));
+						rows.put("Next Episode", "Episode " + next.optInt("episode") + " \u2022 " + date);
+					}
+
+					var score = media.optInt("averageScore", 0);
+					if(score > 0) rows.put("Score", score + "% on AniList");
+
+					var genres = media.optJSONArray("genres");
+					var genreNames = new java.util.ArrayList<String>();
+					for(int i = 0; genres != null && i < genres.length(); i++) genreNames.add(genres.getString(i));
+					if(!genreNames.isEmpty()) rows.put("Genres", String.join(", ", genreNames));
+
+					// The original manga or light novel, like Crunchyroll's link to the manga
+					var relations = media.optJSONObject("relations");
+					var edges = relations == null ? null : relations.optJSONArray("edges");
+					var related = new java.util.ArrayList<String>();
+
+					for(int i = 0; edges != null && i < edges.length(); i++) {
+						var edge = edges.getJSONObject(i);
+						var node = edge.optJSONObject("node");
+						if(node == null || !"MANGA".equals(node.optString("type"))) continue;
+						if(!"ADAPTATION".equals(edge.optString("relationType")) && !"SOURCE".equals(edge.optString("relationType"))) continue;
+
+						var titles = node.optJSONObject("title");
+						var name = titles == null ? "" : titles.optString("english", "");
+						if(name.isEmpty() || name.equals("null")) name = titles == null ? "" : titles.optString("romaji", "");
+						if(!name.isEmpty() && !related.contains(name)) related.add(name);
+					}
+
+					if(!related.isEmpty()) rows.put("Manga", String.join(", ", related));
+					if(rows.isEmpty()) return;
+
+					runOnUiThread(() -> {
+						if(isDestroyed()) return;
+						var family2 = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.dm_sans_family);
+
+						for(var row : rows.entrySet()) {
+							var value = section(column, row.getKey(), row.getValue(), primary, secondary);
+							if(family2 != null && value != null) value.setTypeface(android.graphics.Typeface.create(family2, android.graphics.Typeface.NORMAL));
+						}
+					});
+				} catch(Exception ignored) {}
+			}, "details-anilist").start();
+		}
+
 		// Seasons and the total number of episodes come from AniList's franchise
 		if(anilistId > 0) {
 			new Thread(() -> {
@@ -192,6 +268,20 @@ public class MediaDetailsActivity extends AppCompatActivity {
 				} catch(Exception ignored) {}
 			}, "details-seasons").start();
 		}
+	}
+
+	@NonNull
+	private static String pretty(@NonNull String value) {
+		var words = value.toLowerCase(java.util.Locale.ROOT).split("_");
+		var out = new StringBuilder();
+
+		for(var word : words) {
+			if(word.isEmpty()) continue;
+			if(out.length() > 0) out.append(' ');
+			out.append(word.equals("tv") ? "TV" : word.equals("ova") ? "OVA" : word.equals("ona") ? "ONA" : Character.toUpperCase(word.charAt(0)) + word.substring(1));
+		}
+
+		return out.toString();
 	}
 
 	/** One block: a white label, then the value in grey. Returns the value view so it can be changed later. */

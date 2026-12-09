@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.15
+
+- More Details now carries the same kind of information as Crunchyroll's page, all from AniList: release season and year, studio, source, format and episode length, status, next episode date, score, the full genre list and the original manga
+
 ## 1.18.14
 
 - Fixed title artwork (TMDB logos) not showing on cards: cards on screen could wait behind the background warm up. Now a visible card always gets its own lookup right away, and the warm up only fills in the rest with fewer, lighter requests
