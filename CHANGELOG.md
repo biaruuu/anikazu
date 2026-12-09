@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.13
+
+- The new blue logo now shows in the top corner of the home hero (it was still the old mascot there)
+
 ## 1.18.12
 
 - Title artwork (TMDB logos) now loads on its own when the app opens: every list and the hero are looked up in the background as soon as they arrive, and the pictures are downloaded ahead of time, so cards already have their logo when you reach them

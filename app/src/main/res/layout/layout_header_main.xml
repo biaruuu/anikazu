@@ -31,7 +31,7 @@
     </com.mrboomdev.awery.ui.widgets.TVTabBarView>
 
     <ImageView
-        android:src="@drawable/ic_mascot"
+        android:src="@drawable/ic_app_logo"
         android:id="@+id/logo"
         android:layout_width="60dp"
         android:layout_height="60dp"
