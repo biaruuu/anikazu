@@ -150,7 +150,6 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 		this.items.addAll(nine.size() > 8 ? nine.subList(0, 8) : nine);
 		adapter.notifyDataSetChanged();
 		updateDashes();
-		com.mrboomdev.awery.util.MediaExtras.prefetch(this.items);
 	}
 
 	@NonNull

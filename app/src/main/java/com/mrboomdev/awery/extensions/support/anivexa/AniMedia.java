@@ -46,7 +46,24 @@ final class AniMedia {
 		// The airing schedule changes, so it isn't kept forever
 		if(cached != null && System.currentTimeMillis() - cached.loadedAt < 10 * 60_000) return cached;
 
-		var data = query(context, "query($id:Int){Media(id:$id,type:ANIME){id idMal title{english romaji native} status format episodes duration synonyms bannerImage coverImage{extraLarge} startDate{year month day} nextAiringEpisode{episode airingAt} streamingEpisodes{title thumbnail}}}", anilistId);
+		JSONObject data;
+
+		try {
+			data = loadData(context, anilistId);
+		} catch(Exception e) {
+			// Older information is better than none while AniList is limiting requests
+			if(cached != null) return cached;
+			throw e;
+		}
+
+		return parse(anilistId, data);
+	}
+
+	private static JSONObject loadData(Context context, String anilistId) throws Exception {
+		return query(context, "query($id:Int){Media(id:$id,type:ANIME){id idMal title{english romaji native} status format episodes duration synonyms bannerImage coverImage{extraLarge} startDate{year month day} nextAiringEpisode{episode airingAt} streamingEpisodes{title thumbnail}}}", anilistId);
+	}
+
+	private static AniMedia parse(String anilistId, JSONObject data) throws Exception {
 		var json = data.optJSONObject("Media");
 		if(json == null) throw new Exception("AniList has no title with id " + anilistId);
 
@@ -163,8 +180,16 @@ final class AniMedia {
 				.put("query", query)
 				.put("variables", new JSONObject().put("id", Integer.parseInt(id)));
 
-		var result = Net.request(context, "https://graphql.anilist.co", Map.of(
-				"Accept", "application/json"), body.toString());
+		Net.Result result = null;
+
+		// AniList limits how often it can be asked. When it says "too many requests" wait a moment and ask again
+		for(int attempt = 0; attempt < 4; attempt++) {
+			result = Net.request(context, "https://graphql.anilist.co", Map.of(
+					"Accept", "application/json"), body.toString());
+
+			if(result.code() != 429) break;
+			Thread.sleep(1500L * (attempt + 1));
+		}
 
 		if(result.code() != 200) throw new Exception("AniList responded with " + result.code());
 

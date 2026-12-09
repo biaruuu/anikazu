@@ -2,6 +2,8 @@
 
 ## 1.18.6
 
+- Back to the faster, simpler loading of title logos, ratings and Dub | Sub from before 1.18.4. The AniList request cache and pacing, the row-wide prefetch and the saved logo cache were removed because they made the data arrive slower
+- Fixed "AniList responded with 429" on the details page: the request is repeated after a short wait, and the last known information is used if AniList keeps refusing
 - Player: Auto skip is off by default (it is also switched off once for everyone who had it saved as on). Turn it on in the player settings if you want it
 - Player: always asks for the highest quality stream, never starts low
 - Player: the seek bar and the skip button use your color (blue by default, pink if you pick it); captions are a little larger and sharper

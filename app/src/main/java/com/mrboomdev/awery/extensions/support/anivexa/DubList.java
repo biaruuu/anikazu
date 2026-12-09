@@ -34,13 +34,9 @@ public final class DubList {
 
 	private static final Map<String, Integer> MAL = new ConcurrentHashMap<>();
 
-	/**
-	 * Same as {@link #label(Context, int)}, finding the MyAnimeList id of the media first. Blocking.
-	 * @return The label, "" when the media has no MyAnimeList id (so it is subtitled only), or null when the data
-	 * could not be loaded right now and another try is worth it.
-	 */
+	/** Same as {@link #label(Context, int)}, finding the MyAnimeList id of the media first. Blocking. */
 	@Nullable
-	public static String resolve(Context context, CatalogMedia media) {
+	public static String label(Context context, CatalogMedia media) {
 		int mal = 0;
 
 		try {
@@ -66,44 +62,7 @@ public final class DubList {
 			return null;
 		}
 
-		if(mal <= 0) return "";
 		return label(context, mal);
-	}
-
-	@Nullable
-	public static String label(Context context, CatalogMedia media) {
-		var result = resolve(context, media);
-		return result == null || result.isEmpty() ? null : result;
-	}
-
-	/** Finds the MyAnimeList ids of many AniList ids with a single request, so each card needs none of its own. */
-	public static void prefetchMal(Context context, java.util.Collection<String> anilistIds) {
-		var missing = new java.util.ArrayList<String>();
-
-		for(var id : anilistIds) {
-			if(id != null && id.matches("\\d+") && !MAL.containsKey(id)) missing.add(id);
-		}
-
-		for(int from = 0; from < missing.size(); from += 25) {
-			var chunk = missing.subList(from, Math.min(missing.size(), from + 25));
-			var query = new StringBuilder("query {");
-			for(var id : chunk) query.append(" m").append(id).append(": Media(id: ").append(id).append(") { id idMal }");
-			query.append(" }");
-
-			try {
-				var body = new JSONObject().put("query", query.toString());
-				var result = Net.request(context, "https://graphql.anilist.co", Map.of("Accept", "application/json"), body.toString());
-				var data = new JSONObject(result.body()).optJSONObject("data");
-				if(data == null) continue;
-
-				for(var id : chunk) {
-					var media = data.optJSONObject("m" + id);
-					if(media != null) MAL.put(id, media.optInt("idMal", 0));
-				}
-			} catch(Exception e) {
-				Log.w(TAG, "Failed to prefetch MyAnimeList ids", e);
-			}
-		}
 	}
 
 	/** "Dub | Sub", "Partial Dub | Sub" or "Subtitled". Null when the list could not be loaded. Blocking. */
