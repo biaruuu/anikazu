@@ -369,6 +369,39 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				GesturesMode.VOLUME_BRIGHTNESS);
 	}
 
+	/** Label of the chosen external subtitle. When set, no other text track may show next to it */
+	private String externalSubtitleLabel;
+	private boolean fixingTracks;
+
+	@Override
+	public void onTracksChanged(@NonNull androidx.media3.common.Tracks tracks) {
+		if(externalSubtitleLabel == null || fixingTracks || player == null) return;
+
+		androidx.media3.common.Tracks.Group chosen = null;
+		var selectedCount = 0;
+
+		for(var group : tracks.getGroups()) {
+			if(group.getType() != C.TRACK_TYPE_TEXT) continue;
+			if(group.isSelected()) selectedCount++;
+
+			for(int i = 0; i < group.length; i++) {
+				if(externalSubtitleLabel.equals(group.getTrackFormat(i).label)) chosen = group;
+			}
+		}
+
+		// The stream carries its own captions too, so two lines would be drawn on top of each other
+		if(chosen != null && selectedCount > 0 && !(selectedCount == 1 && chosen.isSelected())) {
+			fixingTracks = true;
+
+			player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+					.clearOverridesOfType(C.TRACK_TYPE_TEXT)
+					.addOverride(new TrackSelectionOverride(chosen.getMediaTrackGroup(), 0))
+					.build());
+
+			fixingTracks = false;
+		}
+	}
+
 	@Override
 	public void onCues(@NonNull CueGroup cueGroup) {
 		binding.subtitleView.setCues(cueGroup.cues);
@@ -517,6 +550,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	public void selectSubtitles(@Nullable CatalogSubtitle subtitles) {
 		MediaItem.SubtitleConfiguration subtitleItem = null;
+		externalSubtitleLabel = subtitles != null ? subtitles.getTitle() : null;
 
 		if(subtitles == null) {
 			var isEmpty = video.getSubtitles().isEmpty();
@@ -773,10 +807,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	/** Captions sit at the bottom, and step up while the controls are showing. */
 	public void liftSubtitles(boolean controlsShown) {
-		binding.subtitleView.animate()
-				.translationY(controlsShown ? -dp(64) : 0)
-				.setDuration(200)
-				.start();
+		// Captions stay exactly where they are, tapping the player no longer moves them
+		binding.subtitleView.animate().cancel();
+		binding.subtitleView.setTranslationY(0);
 	}
 
 	private void updateSkipButton() {

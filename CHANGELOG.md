@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.10
+
+- Captions now stay fixed in one place; tapping the player no longer moves them up and down
+- Fixed doubled captions: when you pick a subtitle and the stream carries its own captions, only the one you picked is shown
+
 ## 1.18.9
 
 - Cards no longer draw the title over the poster when there is no TMDB title artwork, since the title is already shown under the card
