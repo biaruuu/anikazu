@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Everything we need to know about a title in order to find it on a streaming site. Fetched from AniList.
  */
-final class AniMedia {
+public final class AniMedia {
 	private static final Map<String, AniMedia> cache = new ConcurrentHashMap<>();
 	private static final String RELATION_FRAGMENT = "edges{relationType(version:2) node{id type episodes relations{edges{relationType(version:2) node{id type episodes relations{edges{relationType(version:2) node{id type episodes relations{edges{relationType(version:2) node{id type episodes}}}}}}}}}}}";
 
