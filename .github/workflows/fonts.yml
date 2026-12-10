@@ -1,0 +1,34 @@
+name: Add caption fonts
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch open licence fonts from Google Fonts
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/google/fonts /tmp/gf
+          cd /tmp/gf
+          list="inter poppins firasans montserrat opensans lato nunito sourcesans3 rubik worksans merriweather lora robotomono jetbrainsmono atkinsonhyperlegible comicneue"
+          git sparse-checkout set $(for f in $list; do echo ofl/$f; done)
+          cd -
+          mkdir -p app/src/main/res/font
+          for f in $list; do
+            file=$(find /tmp/gf/ofl/$f -maxdepth 1 -name '*.ttf' ! -name '*Italic*' | sort | grep -i 'Regular' | head -1)
+            [ -z "$file" ] && file=$(find /tmp/gf/ofl/$f -maxdepth 1 -name '*.ttf' ! -name '*Italic*' | sort | head -1)
+            if [ -n "$file" ]; then
+              cp "$file" app/src/main/res/font/cap_$f.ttf
+              echo "$f <- $(basename "$file") ($(stat -c %s "$file") bytes)"
+            else
+              echo "MISSING $f"
+            fi
+          done
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add app/src/main/res/font
+          git commit -m "Add open licence caption fonts (SIL OFL, from Google Fonts)" || echo "nothing to commit"
+          git push
