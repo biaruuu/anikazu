@@ -35,7 +35,7 @@ final class QualityPanel {
 		this.accent = ThemeManager.accentColor(activity);
 		// Colours come from the app theme, so the blue and the pink theme both look right
 		this.textColor = com.google.android.material.color.MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
-		this.subtleColor = com.google.android.material.color.MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, subtleColor);
+		this.subtleColor = com.google.android.material.color.MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFA9ADC4);
 	}
 
 	private int px(int value) {
