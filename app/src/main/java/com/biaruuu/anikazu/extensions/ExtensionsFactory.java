@@ -62,7 +62,7 @@ public class ExtensionsFactory {
 
 			Log.e(TAG, "");
 			Log.e(TAG, text);
-			AweryApp.toast(text);
+			// Only logged: broken extensions are usually ones the user never uses, so no popup on every launch
 		}
 	}
 

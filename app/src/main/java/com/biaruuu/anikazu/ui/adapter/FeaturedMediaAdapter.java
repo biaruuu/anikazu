@@ -379,7 +379,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 			// Straight into the ImageView so Glide owns the bitmap lifetime (no recycled bitmap while drawing)
 			Glide.with(binding.banner)
 					.load(artwork != null ? artwork : item.banner)
-					.override(1080, 1350)
+					.override(1440, 1800)
 					.into(binding.banner);
 
 			// Swap in a sharper picture (TMDB, up to 1920 pixels) once it has loaded. The cover is shown meanwhile
@@ -390,7 +390,7 @@ public class FeaturedMediaAdapter extends SingleViewAdapter {
 				runOnUiThread(() -> {
 					if(item != PagerViewHolder.this.item) return;
 
-					Glide.with(binding.banner).load(url).override(1080, 1350).into(binding.banner);
+					Glide.with(binding.banner).load(url).override(1440, 1800).into(binding.banner);
 				});
 			}, "hero-art").start();
 

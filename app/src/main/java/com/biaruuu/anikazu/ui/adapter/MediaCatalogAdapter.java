@@ -154,7 +154,8 @@ public class MediaCatalogAdapter extends RecyclerView.Adapter<MediaCatalogAdapte
 
 			try {
 				Glide.with(binding.getRoot())
-						.load(item.poster.large)
+						.load(item.poster.extraLarge != null ? item.poster.extraLarge
+								: item.poster.large != null ? item.poster.large : item.poster.medium)
 						.into(binding.mediaItemBanner);
 			} catch(IllegalArgumentException e) {
 				Log.e(TAG, "Failed to load a poster", e);

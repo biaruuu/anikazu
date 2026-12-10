@@ -886,7 +886,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 				if(!isAdded()) return;
 
 				// Plain load: a crossfade keeps the old (recycled) bitmap around and crashes while drawing
-				Glide.with(binding.heroImage).load(url).override(1080, 1350).into(binding.heroImage);
+				Glide.with(binding.heroImage).load(url).override(1440, 1800).into(binding.heroImage);
 			});
 		}, "details-hd-hero").start();
 	}
