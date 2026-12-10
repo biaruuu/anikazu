@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/row_side_padding"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_settings_search"
+    android:gravity="center_vertical"
+    android:minHeight="52dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="16dp">
+
+    <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_round_search_24"
+        app:tint="?attr/colorOnSecondaryContainer"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+    <EditText
+        android:id="@+id/settings_search_input"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="@null"
+        android:hint="Search settings"
+        android:imeOptions="actionSearch"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="14dp"
+        android:textSize="16sp" />
+
+    <ImageView
+        android:id="@+id/settings_search_clear"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Clear"
+        android:padding="9dp"
+        android:src="@drawable/ic_close"
+        android:visibility="gone"
+        app:tint="?attr/colorOnSecondaryContainer"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+</LinearLayout>

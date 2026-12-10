@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.31
+
+- Settings search: a search bar on the main Settings screen finds any setting by name or description, and a tap opens the screen it lives in (written in Kotlin)
+
 ## 1.18.30
 
 - Details page: the More Like This grid is now its own Kotlin adapter (SimilarGridAdapter), with rounder cards and poster sizes that follow the screen

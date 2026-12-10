@@ -204,7 +204,31 @@ public class SettingsActivity extends AppCompatActivity implements SettingsDataH
 				return headerBinding;
 			});
 
-			binding.recycler.setAdapter(new ConcatAdapter(config, headerAdapter, recyclerAdapter));
+			if(isMain) {
+				var concat = new ConcatAdapter(config, headerAdapter);
+				var results = new SettingsSearchResultsAdapter(hit -> onScreenLaunchRequest(hit.getScreen()));
+				var searching = new boolean[1];
+
+				concat.addAdapter(new SettingsSearchBarAdapter(query -> {
+					var wanted = !query.trim().isEmpty();
+
+					if(wanted) {
+						results.setHits(SettingsSearch.find(this, item, query));
+					}
+
+					if(wanted == searching[0]) return;
+					searching[0] = wanted;
+
+					// The header and the search box stay, only the list under them changes
+					concat.removeAdapter(wanted ? recyclerAdapter : results);
+					concat.addAdapter(wanted ? results : recyclerAdapter);
+				}));
+
+				concat.addAdapter(recyclerAdapter);
+				binding.recycler.setAdapter(concat);
+			} else {
+				binding.recycler.setAdapter(new ConcatAdapter(config, headerAdapter, recyclerAdapter));
+			}
 		} else if(item.getBehaviour() != null) {
 			SettingsData.getScreen(this, item.getBehaviour(), (screen, e) -> {
 				if(e != null) {

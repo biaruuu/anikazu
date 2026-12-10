@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:minHeight="56dp"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/row_side_padding"
+    android:paddingVertical="10dp">
+
+    <TextView
+        android:id="@+id/result_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/poppins_semi_bold"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/result_path"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:alpha=".65"
+        android:maxLines="2"
+        android:textSize="13sp" />
+
+</LinearLayout>
