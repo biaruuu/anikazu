@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.19
+
+- No more double captions on AnimePahe: its video already has the captions in the picture, so the app now draws none of its own on AnimePahe and other hard subbed servers
+- On every other server the captions sit a little lower, where AnimePahe's own captions are, and are a little larger to match their size
+
 ## 1.18.18
 
 - Captions look the same on every server: white text on a black box, regular weight, one standard size, always at the bottom. Sizes, colours and positions set inside the subtitle files are ignored, so no server shows huge captions any more

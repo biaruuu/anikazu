@@ -148,8 +148,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		// The size, colours and position the subtitle file asks for are ignored, they made some servers' captions huge.
 		binding.subtitleView.setApplyEmbeddedStyles(false);
 		binding.subtitleView.setApplyEmbeddedFontSizes(false);
-		binding.subtitleView.setFractionalTextSize(0.047f);
-		binding.subtitleView.setBottomPaddingFraction(0.07f);
+		binding.subtitleView.setFractionalTextSize(0.054f);
+		binding.subtitleView.setBottomPaddingFraction(0.045f);
 		binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
 				Color.WHITE, 0xE6000000, Color.TRANSPARENT,
 				androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK,
@@ -407,6 +407,11 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	@Override
 	public void onCues(@NonNull CueGroup cueGroup) {
+		if(burnedIn) {
+			binding.subtitleView.setCues(java.util.Collections.emptyList());
+			return;
+		}
+
 		// Every text caption goes to the same spot at the bottom with the standard size, whatever the file says
 		var fixed = new java.util.ArrayList<androidx.media3.common.text.Cue>(cueGroup.cues.size());
 
@@ -692,7 +697,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		}
 
 		// Hardsub streams have the English text in the picture: every text track stays off or it would show twice
-		var hardsub = isHardsubTitle(video.getTitle());
+		var hardsub = isBurnedIn(video);
+		burnedIn = hardsub;
+		if(hardsub) binding.subtitleView.setCues(java.util.Collections.emptyList());
 
 		// Subtitles are turned on automatically, English tracks are sorted first
 		player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
@@ -702,7 +709,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				.setPreferredTextLanguage("en")
 				.build());
 
-		selectSubtitles(pickDefaultSubtitle(video.getSubtitles()));
+		selectSubtitles(hardsub ? null : pickDefaultSubtitle(video.getSubtitles()));
 
 		if(video.getSubtitles().isEmpty()) {
 			binding.subtitles.setAlpha(.35f);
@@ -725,6 +732,19 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	public void setAudioPreference(String audio) {
 		getSharedPreferences("player", MODE_PRIVATE).edit().putString("audio_pref", audio).apply();
+	}
+
+	/** The English text is already part of the picture (AnimePahe and other hard subbed servers), so nothing else may draw captions */
+	private boolean burnedIn;
+
+	public static boolean isBurnedIn(@NonNull CatalogVideo video) {
+		if(isHardsubTitle(video.getTitle())) return true;
+
+		var text = ((video.getTitle() == null ? "" : video.getTitle()) + " " + (video.getUrl() == null ? "" : video.getUrl()))
+				.toLowerCase(java.util.Locale.ROOT);
+
+		return text.contains("animepahe") || text.contains("hardsub") || text.contains("kwik")
+				|| text.contains("owocdn") || text.contains("uwucdn") || text.contains("nextcdn");
 	}
 
 	public static boolean isHardsubTitle(@Nullable String title) {
