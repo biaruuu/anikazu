@@ -26,7 +26,7 @@ public class ExtensionsFactory {
 	private static final String TAG = "ExtensionsFactory";
 	private static final List<ExtensionsManager> managers = List.of(
 			// Built-in streaming servers. Works out of the box, no extensions needed
-			new AnivexaManager(),
+			new AnivexaManager()
 			// Aniyomi and JS extensions are turned off: the app gets everything from AniList, TMDB, Kitsu and the built-in servers
 			//new AniyomiManager(),
 			//new TachiyomiManager(), // We doesn't support manga reading at the moment so we can just disable it for now
