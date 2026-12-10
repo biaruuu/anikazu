@@ -372,22 +372,9 @@ public class PlayerActivityController {
 		DialogUtils.fixDialog(dialog.get());
 	}
 
-	/** Resolutions: "Auto" plus every height that the current stream or any other source offers. */
+	/** Quality: Highest Available, Moderate, Data Saver and an Advanced list with every resolution. */
 	public void openResolutionDialog() {
-		var heights = activity.getAvailableHeights();
-		var labels = new ArrayList<String>();
-		var values = new ArrayList<Integer>();
-
-		labels.add("Auto (best available)");
-		values.add(0);
-
-		for(var height : heights) {
-			labels.add(height + "p" + (height >= 2160 ? " (4K)" : height >= 1440 ? " (2K)" : height >= 1080 ? " (Full HD)" : height >= 720 ? " (HD)" : ""));
-			values.add(height);
-		}
-
-		openChoiceDialog("Video quality", labels, index -> activity.selectResolution(values.get(index)),
-				null);
+		new QualityPanel(activity).show();
 	}
 
 	public void openBoostDialog() {

@@ -521,6 +521,47 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		return new ArrayList<>(heights);
 	}
 
+	private String qualityMode = "highest";
+
+	public String getQualityMode() {
+		return qualityMode;
+	}
+
+	/** @param mode "highest", "moderate" (up to 720p), "saver" (up to 480p), "auto" (adapts to the connection) or "h:&lt;height&gt;" */
+	public void setQualityMode(String mode) {
+		qualityMode = mode;
+		var heights = getAvailableHeights();
+
+		switch(mode) {
+			case "highest" -> selectResolution(0);
+			case "moderate" -> selectResolution(bestUnder(heights, 720));
+			case "saver" -> selectResolution(bestUnder(heights, 480));
+
+			case "auto" -> player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+					.clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+					.setForceHighestSupportedBitrate(false)
+					.setMaxVideoSize(Integer.MAX_VALUE, Integer.MAX_VALUE)
+					.build());
+
+			default -> {
+				try { selectResolution(Integer.parseInt(mode.substring(2))); } catch(NumberFormatException ignored) {}
+			}
+		}
+	}
+
+	/** The tallest rendition that is not above the limit, or the smallest one there is. 0 means the stream's own choice. */
+	private static int bestUnder(List<Integer> heights, int limit) {
+		var best = 0;
+		var smallest = Integer.MAX_VALUE;
+
+		for(var height : heights) {
+			if(height <= limit && height > best) best = height;
+			if(height < smallest) smallest = height;
+		}
+
+		return best > 0 ? best : smallest == Integer.MAX_VALUE ? 0 : smallest;
+	}
+
 	public void selectResolution(int height) {
 		var params = player.getTrackSelectionParameters().buildUpon()
 				.clearOverridesOfType(C.TRACK_TYPE_VIDEO)
@@ -590,16 +631,45 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 					.build();
 		}
 
+		var token = ++subtitleToken;
+		var config = subtitleItem;
+		var reset = !didSelectedVideo;
+
+		if(config == null || MimeTypes.TEXT_SSA.equals(config.mimeType)) {
+			startMedia(config, reset);
+			return;
+		}
+
+		// Text subtitles are downloaded first (a few seconds at most): they are then ready the moment the video starts
+		var srt = MimeTypes.APPLICATION_SUBRIP.equals(config.mimeType);
+		var url = config.uri.toString();
+		var offset = com.biaruuu.anikazu.ui.CaptionPrefs.offsetMs(this);
+		var headers = parseHeaders(video.getHeaders());
+
+		new Thread(() -> {
+			var file = SubtitleShift.fetch(getApplicationContext(), url, srt, offset, headers);
+
+			runOnUiThread(() -> {
+				if(isDestroyed() || token != subtitleToken) return;
+
+				startMedia(file == null ? config : config.buildUpon().setUri(Uri.fromFile(file)).build(), reset);
+			});
+		}, "subtitle-load").start();
+	}
+
+	private int subtitleToken;
+
+	private void startMedia(@Nullable MediaItem.SubtitleConfiguration subtitleItem, boolean resetPosition) {
 		if(subtitleItem != null) {
 			var item = videoItem.buildUpon()
 					.setSubtitleConfigurations(List.of(subtitleItem))
 					.build();
 
-			player.setMediaItem(item, !didSelectedVideo);
+			player.setMediaItem(item, resetPosition);
 		} else {
 			// Don't know why, but the video doesn't start if we don't reset the position
 			// And this is happening only at the first playback
-			player.setMediaItem(videoItem, !didSelectedVideo);
+			player.setMediaItem(videoItem, resetPosition);
 		}
 
 		if(firstPlayback && !autoPlay) {

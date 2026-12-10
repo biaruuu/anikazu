@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.18.22
+
+- Trebuchet MS added to the caption fonts
+- Quality menu redesigned: Highest Available, Moderate (up to 720p), Data Saver (up to 480p) and Advanced, which lists Auto plus every resolution the stream or the other servers offer
+- Captions are downloaded to the phone before the video starts, so they are ready right away and never wait on the network while you watch
+- New Caption timing setting (Caption size and style) to show captions up to 2 seconds earlier or later when a server's subtitles are out of sync
+- Fixed No dark box on older Android versions
+
 ## 1.18.21
 
 - Caption font picker in Settings > Player > Caption size and style, with every font shown in its own look: Roboto, Roboto Condensed, Noto Serif, Inter, Poppins, Fira Sans, Montserrat, Open Sans, Lato, Nunito, Source Sans 3, Rubik, Work Sans, Atkinson Hyperlegible, Comic Neue, Lora, Roboto Mono, JetBrains Mono, Casual and Cursive. The fonts that ship in the app are open licence fonts (SIL OFL). Trebuchet MS is a licensed Microsoft font and cannot be included

@@ -32,7 +32,7 @@ import java.util.List;
 /** Text size and caption style, with a preview, like the phone's own caption settings. */
 public class CaptionStyleActivity extends AppCompatActivity {
 	private SubtitleView preview;
-	private TextView sizeValue, styleValue, fontValue;
+	private TextView sizeValue, styleValue, fontValue, timingValue;
 	private float dp;
 	private int previewHeight;
 
@@ -91,6 +91,7 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		sizeValue = row(root, "Text size", v -> chooseSize());
 		styleValue = row(root, "Caption style", v -> chooseStyle());
 		fontValue = row(root, "Font", v -> chooseFont());
+		timingValue = row(root, "Caption timing", v -> chooseTiming());
 
 		var boxRow = new LinearLayout(this);
 		boxRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -162,6 +163,7 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		sizeValue.setText(CaptionPrefs.label(CaptionPrefs.SIZE_KEYS, CaptionPrefs.SIZE_LABELS, CaptionPrefs.size(this)));
 		styleValue.setText(CaptionPrefs.label(CaptionPrefs.STYLE_KEYS, CaptionPrefs.STYLE_LABELS, CaptionPrefs.style(this)));
 		fontValue.setText(CaptionFonts.find(CaptionPrefs.font(this)).label());
+		timingValue.setText(timingLabel(CaptionPrefs.offsetMs(this)));
 
 		// The player shows captions over the full screen height, the preview is smaller
 		var screen = Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
@@ -177,6 +179,32 @@ public class CaptionStyleActivity extends AppCompatActivity {
 				.setTitle("Text size")
 				.setSingleChoiceItems(CaptionPrefs.SIZE_LABELS, index, (dialog, which) -> {
 					CaptionPrefs.setSize(this, CaptionPrefs.SIZE_KEYS[which]);
+					refresh();
+					dialog.dismiss();
+				})
+				.show();
+	}
+
+	private static final int[] OFFSETS = { -2000, -1500, -1000, -500, -250, 0, 250, 500, 1000, 1500, 2000 };
+
+	private static String timingLabel(int ms) {
+		if(ms == 0) return "On time (default)";
+		return String.format(java.util.Locale.US, "%.2f s %s", Math.abs(ms) / 1000f, ms < 0 ? "earlier" : "later").replace(".00 ", ".0 ").replace("0 s", " s").replace("  ", " ");
+	}
+
+	private void chooseTiming() {
+		var labels = new String[OFFSETS.length];
+		var index = 5;
+
+		for(int i = 0; i < OFFSETS.length; i++) {
+			labels[i] = timingLabel(OFFSETS[i]);
+			if(OFFSETS[i] == CaptionPrefs.offsetMs(this)) index = i;
+		}
+
+		new MaterialAlertDialogBuilder(this)
+				.setTitle("Caption timing")
+				.setSingleChoiceItems(labels, index, (dialog, which) -> {
+					CaptionPrefs.setOffsetMs(this, OFFSETS[which]);
 					refresh();
 					dialog.dismiss();
 				})
@@ -225,7 +253,7 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		column.addView(scroll, new LinearLayout.LayoutParams(-1, px(420)));
 
 		var note = new TextView(this);
-		note.setText("Trebuchet MS is a licensed Microsoft font and can't be included. Fira Sans and Source Sans 3 look similar.");
+		note.setText("Fonts apply to captions in the video player.");
 		note.setTextColor(0xFF9AA0AC);
 		note.setTextSize(12);
 		note.setPadding(px(8), px(8), px(8), px(16));

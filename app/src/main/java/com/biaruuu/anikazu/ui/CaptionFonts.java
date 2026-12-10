@@ -20,6 +20,7 @@ public final class CaptionFonts {
 			new Font("roboto", "Roboto", null, "sans-serif"),
 			new Font("roboto_condensed", "Roboto Condensed", null, "sans-serif-condensed"),
 			new Font("noto_serif", "Noto Serif", null, "serif"),
+			new Font("trebuchet", "Trebuchet MS", "trebuchet.ttf", null),
 			new Font("inter", "Inter", "inter.ttf", null),
 			new Font("poppins", "Poppins", "poppins.ttf", null),
 			new Font("fira_sans", "Fira Sans", "firasans.ttf", null),

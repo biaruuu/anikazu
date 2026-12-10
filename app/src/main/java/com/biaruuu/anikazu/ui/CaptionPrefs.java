@@ -33,6 +33,10 @@ public final class CaptionPrefs {
 	public static String font(Context context) { return prefs(context).getString("font", "default"); }
 	public static void setFont(Context context, String value) { prefs(context).edit().putString("font", value).apply(); }
 
+	/** How many milliseconds the caption times are moved. Negative shows captions earlier. */
+	public static int offsetMs(Context context) { return prefs(context).getInt("offset_ms", 0); }
+	public static void setOffsetMs(Context context, int value) { prefs(context).edit().putInt("offset_ms", value).apply(); }
+
 	public static void setSize(Context context, String value) { prefs(context).edit().putString("size", value).apply(); }
 	public static void setStyle(Context context, String value) { prefs(context).edit().putString("style", value).apply(); }
 	public static void setNoBox(Context context, boolean value) { prefs(context).edit().putBoolean("no_box", value).apply(); }
@@ -83,7 +87,8 @@ public final class CaptionPrefs {
 		}
 
 		if(noBox) {
-			var dark = Color.luminance(style.foregroundColor) < 0.5f;
+			var fg = style.foregroundColor;
+			var dark = (0.2126f * Color.red(fg) + 0.7152f * Color.green(fg) + 0.0722f * Color.blue(fg)) / 255f < 0.5f;
 
 			style = new CaptionStyleCompat(style.foregroundColor, Color.TRANSPARENT, Color.TRANSPARENT,
 					CaptionStyleCompat.EDGE_TYPE_OUTLINE, dark ? Color.WHITE : Color.BLACK,
