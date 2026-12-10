@@ -27,11 +27,15 @@ final class QualityPanel {
 	private LinearLayout body;
 	private TextView title;
 	private ImageView back;
+	private final int textColor, subtleColor;
 
 	QualityPanel(PlayerActivity activity) {
 		this.activity = activity;
 		this.dp = activity.getResources().getDisplayMetrics().density;
 		this.accent = ThemeManager.accentColor(activity);
+		// Colours come from the app theme, so the blue and the pink theme both look right
+		this.textColor = com.google.android.material.color.MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+		this.subtleColor = com.google.android.material.color.MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, subtleColor);
 	}
 
 	private int px(int value) {
@@ -39,65 +43,57 @@ final class QualityPanel {
 	}
 
 	void show() {
-		dialog = new Dialog(activity);
-		dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+		var sheet = new com.google.android.material.bottomsheet.BottomSheetDialog(activity);
+		dialog = sheet;
 
 		var panel = new LinearLayout(activity);
 		panel.setOrientation(LinearLayout.VERTICAL);
-		panel.setBackgroundColor(0xFF181A27);
 
 		var header = new LinearLayout(activity);
 		header.setGravity(Gravity.CENTER_VERTICAL);
-		header.setPadding(px(16), px(4), px(16), px(4));
+		header.setPadding(px(12), px(8), px(12), px(8));
 
 		back = new ImageView(activity);
 		back.setImageResource(R.drawable.ic_back);
-		back.setColorFilter(0xFFE6E8F5);
+		back.setColorFilter(textColor);
 		back.setPadding(px(10), px(10), px(10), px(10));
 		header.addView(back, new LinearLayout.LayoutParams(px(44), px(44)));
 
 		title = new TextView(activity);
-		title.setTextColor(0xFFE6E8F5);
-		title.setTextSize(21);
+		title.setTextColor(textColor);
+		title.setTextSize(20);
 		title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-		title.setPadding(px(12), 0, 0, 0);
+		title.setPadding(px(8), 0, 0, 0);
 		header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
 		var close = new TextView(activity);
-		close.setText("✕");
-		close.setTextColor(0xFFE6E8F5);
-		close.setTextSize(22);
+		close.setText("\u2715");
+		close.setTextColor(textColor);
+		close.setTextSize(20);
 		close.setGravity(Gravity.CENTER);
 		close.setOnClickListener(v -> dialog.dismiss());
 		header.addView(close, new LinearLayout.LayoutParams(px(44), px(44)));
 		panel.addView(header);
 
 		var line = new View(activity);
-		line.setBackgroundColor(0xFF3A3D52);
+		line.setBackgroundColor(subtleColor & 0x55FFFFFF | 0x33000000);
 		panel.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, px(1))));
 
 		body = new LinearLayout(activity);
 		body.setOrientation(LinearLayout.VERTICAL);
-		var scroll = new ScrollView(activity);
+
+		// Scrolls inside the sheet; in landscape the sheet opens fully so every resolution can be reached
+		var scroll = new androidx.core.widget.NestedScrollView(activity);
+		scroll.setNestedScrollingEnabled(true);
 		scroll.addView(body);
 		panel.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
 
 		showMain();
 
-		dialog.setContentView(panel);
-		var window = dialog.getWindow();
-
-		if(window != null) {
-			window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-			window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-			window.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-			var params = window.getAttributes();
-			params.y = px(48);
-			params.horizontalMargin = 0.02f;
-			window.setAttributes(params);
-		}
-
-		dialog.show();
+		sheet.setContentView(panel);
+		sheet.getBehavior().setSkipCollapsed(true);
+		sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+		sheet.show();
 	}
 
 	private void showMain() {
@@ -130,6 +126,11 @@ final class QualityPanel {
 		}
 	}
 
+	private void rowRipple(View row) {
+		var value = new android.util.TypedValue();
+		if(activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true)) row.setBackgroundResource(value.resourceId);
+	}
+
 	private void choose(String mode) {
 		activity.setQualityMode(mode);
 		dialog.dismiss();
@@ -138,21 +139,22 @@ final class QualityPanel {
 	private void row(String label, String subtitle, boolean selected, Runnable click) {
 		var row = new LinearLayout(activity);
 		row.setGravity(Gravity.CENTER_VERTICAL);
-		row.setPadding(px(32), px(subtitle == null ? 18 : 14), px(32), px(subtitle == null ? 18 : 14));
+		row.setPadding(px(24), px(subtitle == null ? 16 : 12), px(24), px(subtitle == null ? 16 : 12));
+		rowRipple(row);
 
 		var texts = new LinearLayout(activity);
 		texts.setOrientation(LinearLayout.VERTICAL);
 
 		var name = new TextView(activity);
 		name.setText(label);
-		name.setTextColor(0xFFE6E8F5);
+		name.setTextColor(textColor);
 		name.setTextSize(19);
 		texts.addView(name);
 
 		if(subtitle != null) {
 			var sub = new TextView(activity);
 			sub.setText(subtitle);
-			sub.setTextColor(0xFFA9ADC4);
+			sub.setTextColor(subtleColor);
 			sub.setTextSize(15);
 			sub.setPadding(0, px(6), 0, 0);
 			texts.addView(sub);
@@ -175,11 +177,12 @@ final class QualityPanel {
 	private void arrow(String label, Runnable click) {
 		var row = new LinearLayout(activity);
 		row.setGravity(Gravity.CENTER_VERTICAL);
-		row.setPadding(px(32), px(18), px(32), px(18));
+		row.setPadding(px(24), px(16), px(24), px(16));
+		rowRipple(row);
 
 		var name = new TextView(activity);
 		name.setText(label);
-		name.setTextColor(0xFFE6E8F5);
+		name.setTextColor(textColor);
 		name.setTextSize(19);
 		row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
 

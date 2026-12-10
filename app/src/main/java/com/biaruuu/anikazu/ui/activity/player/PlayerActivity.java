@@ -1353,6 +1353,25 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			case Player.STATE_ENDED -> {
 				if(!didSelectedVideo) return;
 
+				// A stream that "ends" at once or far from its end is a broken or placeholder file. It must not
+				// jump to the next episode, the next server is tried instead
+				var duration = player.getDuration();
+				var position = player.getCurrentPosition();
+				var genuine = duration != C.TIME_UNSET && duration >= 60_000 && position >= duration - 15_000;
+
+				if(!genuine) {
+					var servers = episode != null ? episode.getVideos() : null;
+
+					if(servers != null && autoIndex + 1 < servers.size()) {
+						autoIndex++;
+						didSelectedVideo = false;
+						playVideo(servers.get(autoIndex));
+						player.prepare();
+					}
+
+					return;
+				}
+
 				if(autoNext && nextEpisode != null) startEpisode(nextEpisode);
 				else if(nextEpisode == null) finish();
 			}

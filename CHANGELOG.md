@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.23
+
+- The Quality menu is now a sheet that scrolls, opens fully in landscape and takes its colours from the app theme, so it matches the blue and the pink theme
+- Fixed an episode jumping to the next one: a server stream that ends at once (a broken or placeholder file) no longer starts the next episode, the next server is tried instead
+
 ## 1.18.22
 
 - Trebuchet MS added to the caption fonts
