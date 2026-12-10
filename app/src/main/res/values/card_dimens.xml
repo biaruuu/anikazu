@@ -3,4 +3,8 @@
     <dimen name="catalog_card_width">132dp</dimen>
     <dimen name="catalog_card_gap">10dp</dimen>
     <dimen name="catalog_card_radius">10dp</dimen>
+    <dimen name="row_side_padding">16dp</dimen>
+    <dimen name="row_title_size">17sp</dimen>
+    <dimen name="row_title_gap">12dp</dimen>
+    <dimen name="row_gap">8dp</dimen>
 </resources>

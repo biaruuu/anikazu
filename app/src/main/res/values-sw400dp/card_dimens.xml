@@ -2,4 +2,7 @@
 <resources>
     <dimen name="catalog_card_width">148dp</dimen>
     <dimen name="catalog_card_gap">12dp</dimen>
+    <dimen name="row_side_padding">18dp</dimen>
+    <dimen name="row_title_size">18sp</dimen>
+    <dimen name="row_title_gap">14dp</dimen>
 </resources>

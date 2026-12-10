@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.28
+
+- Home rows rewritten in Kotlin; row titles, spacing and side margins now follow the screen size (phone, large phone, tablet) and the hero banner lines up with the rows
+
 ## 1.18.27
 
 - Home revamp, first step: the anime card row is rewritten in Kotlin. Cards now size to the screen (smaller on small phones, larger on big phones and tablets), with rounder corners and cleaner title text
