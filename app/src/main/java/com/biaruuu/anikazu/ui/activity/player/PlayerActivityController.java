@@ -308,6 +308,7 @@ public class PlayerActivityController {
 			return new PopupItemHolder(binding, item -> {
 				var subtitle = items.get(item);
 				activity.selectSubtitles(subtitle);
+				activity.rememberCaptionChoice(subtitle);
 				didSelectedVideo.set(true);
 				dialog.get().dismiss();
 			});

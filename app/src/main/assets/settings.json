@@ -324,12 +324,11 @@
           "description": "After clicking on the screen, black overlay will be shown on top of the video."
         },
         {
-          "key": "classic_subtitles",
-          "type": "boolean",
-          "boolean_value": true,
-          "title": "Classic subtitle style",
+          "key": "caption_style",
+          "type": "action",
+          "title": "Caption size and style",
           "icon": "ic_subtitles_outlined",
-          "description": "Show subtitles in the classic Anikazu style."
+          "description": "Choose the text size, caption style and whether captions have a dark box."
         }
       ]
     },

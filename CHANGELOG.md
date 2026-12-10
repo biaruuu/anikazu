@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.20
+
+- New Settings > Player > Caption size and style screen with a live preview: pick the text size (very small to very large), the caption style (white on black, black on white, yellow on black, yellow on blue) and a No dark box option that draws an outline instead of the box
+- Captions follow your phone's own caption settings by default; if your phone has captions off, white text on a black box at medium size is used
+- Removed the Classic subtitle style switch
+- When you turn captions off on a server, the app remembers it for that server (for hard subbed servers that have the text in the picture), and picking a caption again turns them back on
+
 ## 1.18.19
 
 - No more double captions on AnimePahe: its video already has the captions in the picture, so the app now draws none of its own on AnimePahe and other hard subbed servers

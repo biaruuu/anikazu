@@ -1,0 +1,252 @@
+package com.biaruuu.anikazu.ui.activity.settings;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.common.text.Cue;
+import androidx.media3.ui.SubtitleView;
+
+import com.biaruuu.anikazu.R;
+import com.biaruuu.anikazu.ui.CaptionPrefs;
+import com.biaruuu.anikazu.ui.ThemeManager;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+
+import java.util.List;
+
+/** Text size and caption style, with a preview, like the phone's own caption settings. */
+public class CaptionStyleActivity extends AppCompatActivity {
+	private SubtitleView preview;
+	private TextView sizeValue, styleValue;
+	private float dp;
+	private int previewHeight;
+
+	@Override
+	protected void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		dp = getResources().getDisplayMetrics().density;
+
+		var root = new LinearLayout(this);
+		root.setOrientation(LinearLayout.VERTICAL);
+		root.setBackgroundColor(Color.BLACK);
+		root.setFitsSystemWindows(true);
+
+		// Title bar
+		var bar = new LinearLayout(this);
+		bar.setGravity(Gravity.CENTER_VERTICAL);
+		bar.setPadding(px(8), px(8), px(16), px(8));
+
+		var back = new ImageView(this);
+		back.setImageResource(R.drawable.ic_back);
+		back.setColorFilter(Color.WHITE);
+		back.setPadding(px(12), px(12), px(12), px(12));
+		back.setOnClickListener(v -> finish());
+		bar.addView(back, new LinearLayout.LayoutParams(px(48), px(48)));
+
+		var title = new TextView(this);
+		title.setText("Caption size and style");
+		title.setTextColor(Color.WHITE);
+		title.setTextSize(20);
+		title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+		bar.addView(title);
+		root.addView(bar);
+
+		// Preview
+		previewHeight = px(220);
+		var frame = new FrameLayout(this);
+		var sky = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ 0xFF8FA6C6, 0xFFC7BFCB, 0xFF59627A, 0xFF1A1D26 });
+		frame.setBackground(sky);
+		frame.setOutlineProvider(new ViewOutlineProvider() {
+			@Override
+			public void getOutline(View view, android.graphics.Outline outline) {
+				outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * dp);
+			}
+		});
+		frame.setClipToOutline(true);
+
+		preview = new SubtitleView(this);
+		preview.setCues(List.of(new Cue.Builder().setText("Captions will look like this").build()));
+		frame.addView(preview, new FrameLayout.LayoutParams(-1, -1));
+
+		var frameParams = new LinearLayout.LayoutParams(-1, previewHeight);
+		frameParams.setMargins(px(16), px(8), px(16), px(16));
+		root.addView(frame, frameParams);
+
+		// Rows
+		sizeValue = row(root, "Text size", v -> chooseSize());
+		styleValue = row(root, "Caption style", v -> chooseStyle());
+
+		var boxRow = new LinearLayout(this);
+		boxRow.setGravity(Gravity.CENTER_VERTICAL);
+		boxRow.setPadding(px(16), px(12), px(16), px(12));
+
+		var texts = new LinearLayout(this);
+		texts.setOrientation(LinearLayout.VERTICAL);
+		var boxTitle = new TextView(this);
+		boxTitle.setText("No dark box");
+		boxTitle.setTextColor(Color.WHITE);
+		boxTitle.setTextSize(18);
+		var boxInfo = new TextView(this);
+		boxInfo.setText("Remove the box behind the captions and draw an outline around the letters instead.");
+		boxInfo.setTextColor(0xFF9AA0AC);
+		boxInfo.setTextSize(14);
+		texts.addView(boxTitle);
+		texts.addView(boxInfo);
+		boxRow.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+
+		var toggle = new MaterialSwitch(this);
+		toggle.setChecked(CaptionPrefs.noBox(this));
+		toggle.setOnCheckedChangeListener((button, checked) -> {
+			CaptionPrefs.setNoBox(this, checked);
+			refresh();
+		});
+		boxRow.addView(toggle);
+		boxRow.setOnClickListener(v -> toggle.toggle());
+		root.addView(boxRow);
+
+		var note = new TextView(this);
+		note.setText("By default the captions follow your phone's own caption settings. If your phone has them off, white text on a black box is used.");
+		note.setTextColor(0xFF9AA0AC);
+		note.setTextSize(13);
+		note.setPadding(px(16), px(20), px(16), px(16));
+		root.addView(note);
+
+		setContentView(root);
+		refresh();
+	}
+
+	private int px(int value) {
+		return (int) (value * dp);
+	}
+
+	private TextView row(LinearLayout root, String name, View.OnClickListener click) {
+		var column = new LinearLayout(this);
+		column.setOrientation(LinearLayout.VERTICAL);
+		column.setPadding(px(16), px(14), px(16), px(14));
+		column.setOnClickListener(click);
+		column.setBackground(new android.graphics.drawable.RippleDrawable(
+				android.content.res.ColorStateList.valueOf(0x33FFFFFF), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+
+		var label = new TextView(this);
+		label.setText(name);
+		label.setTextColor(Color.WHITE);
+		label.setTextSize(18);
+
+		var value = new TextView(this);
+		value.setTextColor(0xFF9AA0AC);
+		value.setTextSize(14);
+
+		column.addView(label);
+		column.addView(value);
+		root.addView(column);
+		return value;
+	}
+
+	private void refresh() {
+		sizeValue.setText(CaptionPrefs.label(CaptionPrefs.SIZE_KEYS, CaptionPrefs.SIZE_LABELS, CaptionPrefs.size(this)));
+		styleValue.setText(CaptionPrefs.label(CaptionPrefs.STYLE_KEYS, CaptionPrefs.STYLE_LABELS, CaptionPrefs.style(this)));
+
+		// The player shows captions over the full screen height, the preview is smaller
+		var screen = Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
+		CaptionPrefs.apply(this, preview, screen / (float) previewHeight);
+	}
+
+	private void chooseSize() {
+		var current = CaptionPrefs.size(this);
+		var index = 0;
+		for(int i = 0; i < CaptionPrefs.SIZE_KEYS.length; i++) if(CaptionPrefs.SIZE_KEYS[i].equals(current)) index = i;
+
+		new MaterialAlertDialogBuilder(this)
+				.setTitle("Text size")
+				.setSingleChoiceItems(CaptionPrefs.SIZE_LABELS, index, (dialog, which) -> {
+					CaptionPrefs.setSize(this, CaptionPrefs.SIZE_KEYS[which]);
+					refresh();
+					dialog.dismiss();
+				})
+				.show();
+	}
+
+	private void chooseStyle() {
+		var sheet = new BottomSheetDialog(this);
+		var column = new LinearLayout(this);
+		column.setOrientation(LinearLayout.VERTICAL);
+		column.setPadding(px(16), px(20), px(16), px(24));
+
+		var heading = new TextView(this);
+		heading.setText("Caption style");
+		heading.setTextColor(Color.WHITE);
+		heading.setTextSize(20);
+		heading.setPadding(px(8), 0, 0, px(12));
+		column.addView(heading);
+
+		var grid = new GridLayout(this);
+		grid.setColumnCount(2);
+		var accent = ThemeManager.accentColor(this);
+		var current = CaptionPrefs.style(this);
+
+		for(int i = 0; i < CaptionPrefs.STYLE_KEYS.length; i++) {
+			var key = CaptionPrefs.STYLE_KEYS[i];
+			var style = CaptionPrefs.styleFor(this, key, false);
+
+			var tile = new LinearLayout(this);
+			tile.setOrientation(LinearLayout.VERTICAL);
+			tile.setGravity(Gravity.CENTER_HORIZONTAL);
+			tile.setPadding(px(6), px(6), px(6), px(6));
+
+			var swatch = new FrameLayout(this);
+			var swatchBackground = new GradientDrawable();
+			swatchBackground.setColor(0xFF3A3A3A);
+			swatchBackground.setCornerRadius(10 * dp);
+			if(key.equals(current)) swatchBackground.setStroke(px(2), accent);
+			swatch.setBackground(swatchBackground);
+
+			var sample = new TextView(this);
+			sample.setText("Aa");
+			sample.setTextSize(30);
+			sample.setTextColor(style.foregroundColor);
+			sample.setBackgroundColor(style.backgroundColor);
+			sample.setTypeface(style.typeface);
+			sample.setPadding(px(14), px(4), px(14), px(4));
+			swatch.addView(sample, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+			tile.addView(swatch, new LinearLayout.LayoutParams(px(140), px(84)));
+
+			var label = new TextView(this);
+			label.setText(CaptionPrefs.STYLE_LABELS[i]);
+			label.setTextColor(Color.WHITE);
+			label.setTextSize(14);
+			label.setGravity(Gravity.CENTER);
+			label.setPadding(0, px(6), 0, 0);
+			tile.addView(label);
+
+			tile.setOnClickListener(v -> {
+				CaptionPrefs.setStyle(this, key);
+				refresh();
+				sheet.dismiss();
+			});
+
+			var params = new GridLayout.LayoutParams();
+			params.width = 0;
+			params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
+			params.setMargins(px(4), px(4), px(4), px(10));
+			grid.addView(tile, params);
+		}
+
+		column.addView(grid, new ViewGroup.LayoutParams(-1, -2));
+		sheet.setContentView(column);
+		sheet.show();
+	}
+}

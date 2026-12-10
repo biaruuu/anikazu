@@ -135,6 +135,10 @@
         </provider>
 
         <activity
+            android:name=".ui.activity.settings.CaptionStyleActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.activity.MediaDetailsActivity"
             android:exported="false" />
 

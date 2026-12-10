@@ -144,16 +144,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		applyLookAndSize();
 
-		// One caption look for every server: white text on a black box, regular weight, a size that scales with the screen.
-		// The size, colours and position the subtitle file asks for are ignored, they made some servers' captions huge.
-		binding.subtitleView.setApplyEmbeddedStyles(false);
-		binding.subtitleView.setApplyEmbeddedFontSizes(false);
-		binding.subtitleView.setFractionalTextSize(0.054f);
-		binding.subtitleView.setBottomPaddingFraction(0.045f);
-		binding.subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(
-				Color.WHITE, 0xE6000000, Color.TRANSPARENT,
-				androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK,
-				android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)));
+		// The look comes from Settings > Caption size and style (the phone's own caption settings by default)
+		com.biaruuu.anikazu.ui.CaptionPrefs.apply(this, binding.subtitleView, 1f);
 
 		var audioAttributes = new AudioAttributes.Builder()
 				.setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -697,7 +689,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		}
 
 		// Hardsub streams have the English text in the picture: every text track stays off or it would show twice
-		var hardsub = isBurnedIn(video);
+		var hardsub = isBurnedIn(video) || serverCaptionsOff();
 		burnedIn = hardsub;
 		if(hardsub) binding.subtitleView.setCues(java.util.Collections.emptyList());
 
@@ -736,6 +728,37 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	/** The English text is already part of the picture (AnimePahe and other hard subbed servers), so nothing else may draw captions */
 	private boolean burnedIn;
+
+	private String serverKey() {
+		var title = video == null ? null : video.getTitle();
+		return title == null ? null : title.split(" \u2022 ")[0].trim().toLowerCase(java.util.Locale.ROOT);
+	}
+
+	private boolean serverCaptionsOff() {
+		var key = serverKey();
+		return key != null && getSharedPreferences("caption_off", MODE_PRIVATE).getStringSet("servers", java.util.Set.of()).contains(key);
+	}
+
+	/**
+	 * Turning the captions off on a server is remembered: some servers have the text in the picture and nothing here can tell.
+	 * Picking a caption again on that server brings them back.
+	 */
+	public void rememberCaptionChoice(@Nullable CatalogSubtitle chosen) {
+		var key = serverKey();
+		if(key == null) return;
+
+		var prefs = getSharedPreferences("caption_off", MODE_PRIVATE);
+		var servers = new java.util.HashSet<>(prefs.getStringSet("servers", java.util.Set.of()));
+		if(chosen == null) servers.add(key); else servers.remove(key);
+		prefs.edit().putStringSet("servers", servers).apply();
+
+		burnedIn = chosen == null || isBurnedIn(video);
+
+		if(chosen != null && !burnedIn && player != null) {
+			player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+					.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build());
+		}
+	}
 
 	public static boolean isBurnedIn(@NonNull CatalogVideo video) {
 		if(isHardsubTitle(video.getTitle())) return true;
