@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.30
+
+- Details page: the More Like This grid is now its own Kotlin adapter (SimilarGridAdapter), with rounder cards and poster sizes that follow the screen
+
 ## 1.18.29
 
 - Details page: hero height, side margins and text padding now follow the screen size and line up with the Home rows

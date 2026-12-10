@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:cardBackgroundColor="#22808080"
-        app:cardCornerRadius="6dp"
+        app:cardCornerRadius="@dimen/catalog_card_radius"
         app:cardElevation="0dp">
 
         <FrameLayout

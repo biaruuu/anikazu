@@ -940,7 +940,7 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 					var columnWidth = getResources().getDimension(com.biaruuu.anikazu.R.dimen.similar_min_column);
 					var columns = Math.max(3, (int) (getResources().getDisplayMetrics().widthPixels / columnWidth));
 					binding.similarList.setLayoutManager(new GridLayoutManager(requireContext(), columns));
-					binding.similarList.setAdapter(new SimilarAdapter(items));
+					binding.similarList.setAdapter(new com.biaruuu.anikazu.ui.adapter.SimilarGridAdapter(this, items, columns, this::openSimilar));
 				});
 			} catch(Exception e) {
 				Log.e(TAG, "Failed to load similar titles", e);
@@ -953,92 +953,22 @@ public class MediaPlayFragment extends Fragment implements MediaPlayEpisodesAdap
 		}, "Watch-similar").start();
 	}
 
-	private final class SimilarAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-		private final List<com.biaruuu.anikazu.extensions.support.anivexa.SeasonsApi.Season> items;
+	private void openSimilar(com.biaruuu.anikazu.extensions.support.anivexa.SeasonsApi.Season item) {
+		com.biaruuu.anikazu.util.Toasts.info(requireContext(), "Opening " + item.title() + "…");
+		var appContext = requireContext().getApplicationContext();
 
-		SimilarAdapter(List<com.biaruuu.anikazu.extensions.support.anivexa.SeasonsApi.Season> items) {
-			this.items = items;
-		}
-
-		@NonNull
-		@Override
-		public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-			var root = android.view.LayoutInflater.from(parent.getContext())
-					.inflate(com.biaruuu.anikazu.R.layout.item_similar, parent, false);
-
-			root.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-					ViewGroup.LayoutParams.WRAP_CONTENT));
-
-			return new RecyclerView.ViewHolder(root) {};
-		}
-
-		@Override
-		public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-			var item = items.get(position);
-			var root = holder.itemView;
-			var poster = (ImageView) root.findViewById(com.biaruuu.anikazu.R.id.similar_poster);
-			var name = (android.widget.TextView) root.findViewById(com.biaruuu.anikazu.R.id.similar_name);
-			var audio = (android.widget.TextView) root.findViewById(com.biaruuu.anikazu.R.id.similar_audio);
-			var scrim = root.findViewById(com.biaruuu.anikazu.R.id.similar_scrim);
-			var logo = (ImageView) root.findViewById(com.biaruuu.anikazu.R.id.similar_logo);
-			var titleArt = (android.widget.TextView) root.findViewById(com.biaruuu.anikazu.R.id.similar_title_art);
-
-			// 2:3 poster, sized from the real column width once laid out
-			var columnWidth = getResources().getDimension(com.biaruuu.anikazu.R.dimen.similar_min_column);
-			var columns = Math.max(3, (int) (getResources().getDisplayMetrics().widthPixels / columnWidth));
-			var width = (getResources().getDisplayMetrics().widthPixels - dpPx(20)) / columns - dpPx(12);
-			poster.getLayoutParams().height = (int) (width * 1.5f);
-
-			name.setText(item.title());
-			audio.setText("");
-			scrim.setVisibility(View.GONE);
-			logo.setVisibility(View.GONE);
-			titleArt.setVisibility(View.GONE);
-			root.setTag(item);
-
-			Glide.with(poster).load(item.cover()).into(poster);
-
-			// Title artwork and "Dub | Sub" like on the home cards
-			var lookup = new CatalogMedia("ANILIST;;;ANILIST;;;" + item.id());
-			lookup.titles.add(item.title());
-			lookup.setId("anilist", String.valueOf(item.id()));
-
-			com.biaruuu.anikazu.util.MediaExtras.load(requireContext(), lookup, extras -> {
-				if(root.getTag() != item || !isAdded()) return;
-
-				audio.setText(extras.audio() == null ? "Subtitled" : extras.audio());
-
-				// The title is written under the card, so no artwork means a clean poster
-				if(extras.logo() != null) {
-					scrim.setVisibility(View.VISIBLE);
-					logo.setVisibility(View.VISIBLE);
-					Glide.with(logo).load(extras.logo()).override(400, 160).into(logo);
-				}
-			});
-
-			holder.itemView.setOnClickListener(v -> {
-				com.biaruuu.anikazu.util.Toasts.info(requireContext(), "Opening " + item.title() + "…");
-				var appContext = requireContext().getApplicationContext();
-
-				new Thread(() -> {
-					try {
-						var target = com.biaruuu.anikazu.extensions.support.anivexa.SeasonsApi.loadMedia(appContext, item.id());
-						runOnUiThread(() -> {
-							if(isAdded()) MediaUtils.launchMediaActivity(requireContext(), target, MediaUtils.ACTION_WATCH);
-						});
-					} catch(Exception e) {
-						runOnUiThread(() -> {
-							if(isAdded()) com.biaruuu.anikazu.util.Toasts.error(requireContext(), "Couldn't open that title");
-						});
-					}
-				}, "similar-open").start();
-			});
-		}
-
-		@Override
-		public int getItemCount() {
-			return items.size();
-		}
+		new Thread(() -> {
+			try {
+				var target = com.biaruuu.anikazu.extensions.support.anivexa.SeasonsApi.loadMedia(appContext, item.id());
+				runOnUiThread(() -> {
+					if(isAdded()) MediaUtils.launchMediaActivity(requireContext(), target, MediaUtils.ACTION_WATCH);
+				});
+			} catch(Exception e) {
+				runOnUiThread(() -> {
+					if(isAdded()) com.biaruuu.anikazu.util.Toasts.error(requireContext(), "Couldn't open that title");
+				});
+			}
+		}, "similar-open").start();
 	}
 
 	/** Shows which season is open and sends the viewer to the page with every season, OVA and movie. */
