@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="catalog_card_width">132dp</dimen>
+    <dimen name="catalog_card_gap">10dp</dimen>
+    <dimen name="catalog_card_radius">10dp</dimen>
+</resources>

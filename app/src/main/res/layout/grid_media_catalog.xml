@@ -12,7 +12,7 @@
         android:id="@+id/card"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        app:cardCornerRadius="6dp"
+        app:cardCornerRadius="@dimen/catalog_card_radius"
         app:cardElevation="0dp"
         app:layout_constraintDimensionRatio="2:3"
         app:layout_constraintTop_toTopOf="parent"
@@ -167,7 +167,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textSize="16sp"
+            android:textSize="14sp"
+            android:textStyle="bold"
             android:transitionName="mediaTitle"
             tools:text="Attack on Titan: Season 4 The Final Chapter: Part 3" />
 
@@ -185,7 +186,7 @@
                 android:layout_weight="1"
                 android:alpha=".7"
                 android:maxLines="1"
-                android:textSize="14sp"
+                android:textSize="12sp"
                 tools:text="Dub | Sub" />
 
             <ImageView

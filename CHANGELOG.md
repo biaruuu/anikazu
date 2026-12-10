@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.27
+
+- Home revamp, first step: the anime card row is rewritten in Kotlin. Cards now size to the screen (smaller on small phones, larger on big phones and tablets), with rounder corners and cleaner title text
+
 ## 1.18.26
 
 - Extensions are turned off: Aniyomi and JS extensions are no longer loaded at all, so the app starts faster and there is nothing to fail. Everything comes from AniList, TMDB, Kitsu and the built-in servers
