@@ -1335,6 +1335,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 	@Override
 	protected void onResume() {
+		// Applied again every time the player comes back, so a change in Settings is never missed
+		com.biaruuu.anikazu.ui.CaptionPrefs.apply(this, binding.subtitleView, 1f);
 		super.onResume();
 
 		if(!isVideoPaused) {

@@ -20,6 +20,7 @@ import androidx.media3.common.text.Cue;
 import androidx.media3.ui.SubtitleView;
 
 import com.biaruuu.anikazu.R;
+import com.biaruuu.anikazu.ui.CaptionFonts;
 import com.biaruuu.anikazu.ui.CaptionPrefs;
 import com.biaruuu.anikazu.ui.ThemeManager;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -31,7 +32,7 @@ import java.util.List;
 /** Text size and caption style, with a preview, like the phone's own caption settings. */
 public class CaptionStyleActivity extends AppCompatActivity {
 	private SubtitleView preview;
-	private TextView sizeValue, styleValue;
+	private TextView sizeValue, styleValue, fontValue;
 	private float dp;
 	private int previewHeight;
 
@@ -89,6 +90,7 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		// Rows
 		sizeValue = row(root, "Text size", v -> chooseSize());
 		styleValue = row(root, "Caption style", v -> chooseStyle());
+		fontValue = row(root, "Font", v -> chooseFont());
 
 		var boxRow = new LinearLayout(this);
 		boxRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -159,6 +161,7 @@ public class CaptionStyleActivity extends AppCompatActivity {
 	private void refresh() {
 		sizeValue.setText(CaptionPrefs.label(CaptionPrefs.SIZE_KEYS, CaptionPrefs.SIZE_LABELS, CaptionPrefs.size(this)));
 		styleValue.setText(CaptionPrefs.label(CaptionPrefs.STYLE_KEYS, CaptionPrefs.STYLE_LABELS, CaptionPrefs.style(this)));
+		fontValue.setText(CaptionFonts.find(CaptionPrefs.font(this)).label());
 
 		// The player shows captions over the full screen height, the preview is smaller
 		var screen = Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
@@ -178,6 +181,58 @@ public class CaptionStyleActivity extends AppCompatActivity {
 					dialog.dismiss();
 				})
 				.show();
+	}
+
+	private void chooseFont() {
+		var sheet = new BottomSheetDialog(this);
+		var column = new LinearLayout(this);
+		column.setOrientation(LinearLayout.VERTICAL);
+		column.setPadding(px(16), px(20), px(16), px(8));
+
+		var heading = new TextView(this);
+		heading.setText("Font");
+		heading.setTextColor(Color.WHITE);
+		heading.setTextSize(20);
+		heading.setPadding(px(8), 0, 0, px(8));
+		column.addView(heading);
+
+		var list = new LinearLayout(this);
+		list.setOrientation(LinearLayout.VERTICAL);
+		var accent = ThemeManager.accentColor(this);
+		var current = CaptionPrefs.font(this);
+
+		for(var font : CaptionFonts.ALL) {
+			var item = new TextView(this);
+			item.setText(font.label() + (font.key().equals(current) ? "   \u2713" : ""));
+			item.setTextSize(20);
+			item.setTextColor(font.key().equals(current) ? accent : Color.WHITE);
+			item.setPadding(px(8), px(14), px(8), px(14));
+
+			var typeface = CaptionFonts.typeface(this, font.key());
+			if(typeface != null) item.setTypeface(typeface);
+
+			item.setOnClickListener(v -> {
+				CaptionPrefs.setFont(this, font.key());
+				refresh();
+				sheet.dismiss();
+			});
+
+			list.addView(item);
+		}
+
+		var scroll = new android.widget.ScrollView(this);
+		scroll.addView(list);
+		column.addView(scroll, new LinearLayout.LayoutParams(-1, px(420)));
+
+		var note = new TextView(this);
+		note.setText("Trebuchet MS is a licensed Microsoft font and can't be included. Fira Sans and Source Sans 3 look similar.");
+		note.setTextColor(0xFF9AA0AC);
+		note.setTextSize(12);
+		note.setPadding(px(8), px(8), px(8), px(16));
+		column.addView(note);
+
+		sheet.setContentView(column);
+		sheet.show();
 	}
 
 	private void chooseStyle() {

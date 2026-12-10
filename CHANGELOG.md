@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.21
+
+- Caption font picker in Settings > Player > Caption size and style, with every font shown in its own look: Roboto, Roboto Condensed, Noto Serif, Inter, Poppins, Fira Sans, Montserrat, Open Sans, Lato, Nunito, Source Sans 3, Rubik, Work Sans, Atkinson Hyperlegible, Comic Neue, Lora, Roboto Mono, JetBrains Mono, Casual and Cursive. The fonts that ship in the app are open licence fonts (SIL OFL). Trebuchet MS is a licensed Microsoft font and cannot be included
+- The chosen caption size, style, font and box setting are applied again whenever the player opens or comes back to the screen
+
 ## 1.18.20
 
 - New Settings > Player > Caption size and style screen with a live preview: pick the text size (very small to very large), the caption style (white on black, black on white, yellow on black, yellow on blue) and a No dark box option that draws an outline instead of the box

@@ -30,6 +30,9 @@ public final class CaptionPrefs {
 	public static String style(Context context) { return prefs(context).getString("style", "system"); }
 	public static boolean noBox(Context context) { return prefs(context).getBoolean("no_box", false); }
 
+	public static String font(Context context) { return prefs(context).getString("font", "default"); }
+	public static void setFont(Context context, String value) { prefs(context).edit().putString("font", value).apply(); }
+
 	public static void setSize(Context context, String value) { prefs(context).edit().putString("size", value).apply(); }
 	public static void setStyle(Context context, String value) { prefs(context).edit().putString("style", value).apply(); }
 	public static void setNoBox(Context context, boolean value) { prefs(context).edit().putBoolean("no_box", value).apply(); }
@@ -70,6 +73,13 @@ public final class CaptionPrefs {
 				case "yellow_on_blue" -> new CaptionStyleCompat(Color.YELLOW, 0xFF0000FF, Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK, regular);
 				default -> new CaptionStyleCompat(Color.WHITE, 0xE6000000, Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK, regular);
 			};
+		}
+
+		var font = CaptionFonts.typeface(context, font(context));
+
+		if(font != null) {
+			style = new CaptionStyleCompat(style.foregroundColor, style.backgroundColor, style.windowColor,
+					style.edgeType, style.edgeColor, font);
 		}
 
 		if(noBox) {
