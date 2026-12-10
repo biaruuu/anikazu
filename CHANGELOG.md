@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.29
+
+- Details page: hero height, side margins and text padding now follow the screen size and line up with the Home rows
+
 ## 1.18.28
 
 - Home rows rewritten in Kotlin; row titles, spacing and side margins now follow the screen size (phone, large phone, tablet) and the hero banner lines up with the rows

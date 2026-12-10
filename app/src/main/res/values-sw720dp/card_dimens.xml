@@ -5,4 +5,6 @@
     <dimen name="row_side_padding">40dp</dimen>
     <dimen name="row_title_size">24sp</dimen>
     <dimen name="row_gap">16dp</dimen>
+    <dimen name="details_hero_height">600dp</dimen>
+    <dimen name="details_hero_padding">48dp</dimen>
 </resources>

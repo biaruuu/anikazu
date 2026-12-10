@@ -7,4 +7,6 @@
     <dimen name="row_title_size">17sp</dimen>
     <dimen name="row_title_gap">12dp</dimen>
     <dimen name="row_gap">8dp</dimen>
+    <dimen name="details_hero_height">440dp</dimen>
+    <dimen name="details_hero_padding">20dp</dimen>
 </resources>
