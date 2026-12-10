@@ -13,7 +13,6 @@ import com.biaruuu.anikazu.data.Constants;
 import com.biaruuu.anikazu.extensions.support.anilist.AnilistProvider;
 import com.biaruuu.anikazu.extensions.support.anivexa.AnivexaManager;
 import com.biaruuu.anikazu.extensions.support.js.JsManager;
-import com.biaruuu.anikazu.extensions.support.yomi.YomiHelper;
 import com.biaruuu.anikazu.extensions.support.yomi.aniyomi.AniyomiManager;
 import com.biaruuu.anikazu.util.NiceUtils;
 
@@ -28,15 +27,15 @@ public class ExtensionsFactory {
 	private static final List<ExtensionsManager> managers = List.of(
 			// Built-in streaming servers. Works out of the box, no extensions needed
 			new AnivexaManager(),
-			new AniyomiManager(),
+			// Aniyomi and JS extensions are turned off: the app gets everything from AniList, TMDB, Kitsu and the built-in servers
+			//new AniyomiManager(),
 			//new TachiyomiManager(), // We doesn't support manga reading at the moment so we can just disable it for now
 			//new CloudstreamManager(),
 			//new MiruManager(),
-			new JsManager());
+			//new JsManager()
+			);
 
 	public static void init(@NonNull Application context) {
-		YomiHelper.init(context);
-
 		for(var manager : managers) {
 			manager.loadAllExtensions(context);
 		}
@@ -83,10 +82,12 @@ public class ExtensionsFactory {
 				return AnilistProvider.getInstance();
 			}
 
-			var extension = stream(managers)
-					.filter(manager -> manager.getId().equals(parts[0]))
-					.findAny().orElseThrow()
-					.getExtension(parts[1]);
+			var manager = stream(managers)
+					.filter(m -> m.getId().equals(parts[0]))
+					.findAny().orElse(null);
+
+			// Saved items from a turned off manager (Aniyomi, JS) just have no provider now
+			var extension = manager == null ? null : manager.getExtension(parts[1]);
 
 			if(extension == null) {
 				return null;

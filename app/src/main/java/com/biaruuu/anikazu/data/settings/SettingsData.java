@@ -102,8 +102,8 @@ public class SettingsData {
 	) {
 		if(behaviourId.startsWith("extensions_")) {
 			switch(behaviourId) {
-				case "extensions_aweryjs" -> callback.onResult(
-						new ExtensionSettings(activity, ExtensionsFactory.getManager(JsManager.class)), null);
+				case "extensions_aweryjs" -> callback.onResult(null,
+						new IllegalStateException("Extensions are turned off, the app uses AniList, TMDB and Kitsu"));
 
 				case "extensions_miru" -> callback.onResult(null,
 						new IllegalArgumentException("Not now..."));
@@ -111,11 +111,11 @@ public class SettingsData {
 				case "extensions_cloudstream" -> callback.onResult(null,
 						new IllegalArgumentException("Soon..."));
 
-				case "extensions_aniyomi" -> callback.onResult(
-						new ExtensionSettings(activity, ExtensionsFactory.getManager(AniyomiManager.class)), null);
+				case "extensions_aniyomi" -> callback.onResult(null,
+						new IllegalStateException("Extensions are turned off, the app uses AniList, TMDB and Kitsu"));
 
-				case "extensions_tachiyomi" -> callback.onResult(
-						new ExtensionSettings(activity, ExtensionsFactory.getManager(TachiyomiManager.class)), null);
+				case "extensions_tachiyomi" -> callback.onResult(null,
+						new IllegalStateException("Extensions are turned off, the app uses AniList, TMDB and Kitsu"));
 
 				default -> callback.onResult(null,
 						new IllegalArgumentException("Unknown extensions screen: " + behaviourId));

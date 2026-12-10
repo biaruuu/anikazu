@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.26
+
+- Extensions are turned off: Aniyomi and JS extensions are no longer loaded at all, so the app starts faster and there is nothing to fail. Everything comes from AniList, TMDB, Kitsu and the built-in servers
+
 ## 1.18.25
 
 - New C++ core (cpp-core). Caption timing now shifts subtitle files natively, faster on long files; if the library can't load the app uses the same Java code as before
