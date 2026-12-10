@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.25
+
+- New C++ core (cpp-core). Caption timing now shifts subtitle files natively, faster on long files; if the library can't load the app uses the same Java code as before
+
 ## 1.18.24
 
 - No more "Failed to load extensions" popup at every launch; broken extensions are only written to the log

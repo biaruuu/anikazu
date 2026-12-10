@@ -16,4 +16,5 @@ done
 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > top.log || true
 for f in crash1.log crash2.log crash3.log crash4.log; do echo "=== $f ==="; grep -E "Caused by|Exception|Error|Resources|biaruuu" $f | cut -c1-300 | head -30; done
 adb logcat -d | grep -iE "anikazu|awery" | grep -E " E | W " | head -40
+adb logcat -d | grep NativeCpp | head -3
 exit 0

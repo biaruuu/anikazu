@@ -15,6 +15,11 @@ jobs:
           distribution: "temurin"
           cache: gradle
 
+      # The C++ core is an optional speed-up with a Java fallback, so a problem here never blocks a build
+      - name: Build C++ core
+        continue-on-error: true
+        run: bash ci/build-cpp.sh
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

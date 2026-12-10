@@ -50,13 +50,19 @@ final class SubtitleShift {
 			if(text.startsWith("﻿")) text = text.substring(1);
 
 			if(offsetMs != 0) {
-				var builder = new StringBuilder(text.length());
+				var fast = com.biaruuu.anikazu.nativecore.NativeCpp.shiftSubtitle(text, offsetMs, srt);
 
-				for(var line : text.split("\\r?\\n", -1)) {
-					builder.append(line.contains("-->") ? shiftLine(line, offsetMs, srt) : line).append('\n');
+				if(fast != null) {
+					text = fast;
+				} else {
+					var builder = new StringBuilder(text.length());
+
+					for(var line : text.split("\\r?\\n", -1)) {
+						builder.append(line.contains("-->") ? shiftLine(line, offsetMs, srt) : line).append('\n');
+					}
+
+					text = builder.toString();
 				}
-
-				text = builder.toString();
 			}
 
 			var dir = new File(context.getCacheDir(), "subs");

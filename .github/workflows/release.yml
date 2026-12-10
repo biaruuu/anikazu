@@ -39,6 +39,11 @@ jobs:
         continue-on-error: true
         run: bash scripts/build-rust.sh
 
+      # The C++ core is an optional speed-up with a Java fallback, so a problem here never blocks a build
+      - name: Build C++ core
+        continue-on-error: true
+        run: bash ci/build-cpp.sh
+
       - name: Build APKs
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
