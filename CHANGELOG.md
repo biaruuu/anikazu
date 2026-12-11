@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.38
+
+- Caption size and style: the list under the preview now scrolls, so the dark box switch, the opacity slider and everything below can be reached. The preview stays on screen while you scroll
+
 ## 1.18.37
 
 - Caption timing is now applied every time: the subtitle download retries (it used to fall back to the original timing after one slow answer), ASS subtitles are shifted too, the original file is kept on the phone, and a timing change made in Settings reloads the captions of the video that is open

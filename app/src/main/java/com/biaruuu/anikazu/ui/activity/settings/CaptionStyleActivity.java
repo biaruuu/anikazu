@@ -70,7 +70,7 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		root.addView(bar);
 
 		// Preview
-		previewHeight = px(220);
+		previewHeight = Math.min(px(220), (int) (getResources().getDisplayMetrics().heightPixels * 0.3f));
 		var frame = new FrameLayout(this);
 		var sky = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ 0xFF8FA6C6, 0xFFC7BFCB, 0xFF59627A, 0xFF1A1D26 });
 		frame.setBackground(sky);
@@ -90,11 +90,20 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		frameParams.setMargins(px(16), px(8), px(16), px(16));
 		root.addView(frame, frameParams);
 
-		// Rows
-		sizeValue = row(root, "Text size", v -> chooseSize());
-		styleValue = row(root, "Caption style", v -> chooseStyle());
-		fontValue = row(root, "Font", v -> chooseFont());
-		timingValue = row(root, "Caption timing", v -> chooseTiming());
+		// Rows: they scroll, the title and the preview stay on screen so every change can be seen right away
+		var content = new LinearLayout(this);
+		content.setOrientation(LinearLayout.VERTICAL);
+
+		var scroll = new android.widget.ScrollView(this);
+		scroll.setFillViewport(false);
+		scroll.setClipToPadding(false);
+		scroll.addView(content, new FrameLayout.LayoutParams(-1, -2));
+		root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+		sizeValue = row(content, "Text size", v -> chooseSize());
+		styleValue = row(content, "Caption style", v -> chooseStyle());
+		fontValue = row(content, "Font", v -> chooseFont());
+		timingValue = row(content, "Caption timing", v -> chooseTiming());
 
 		var boxRow = new LinearLayout(this);
 		boxRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -122,7 +131,7 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		});
 		boxRow.addView(toggle);
 		boxRow.setOnClickListener(v -> toggle.toggle());
-		root.addView(boxRow);
+		content.addView(boxRow);
 
 		// Opacity of the dark box, the preview above changes while the slider moves
 		opacityRow = new LinearLayout(this);
@@ -157,14 +166,14 @@ public class CaptionStyleActivity extends AppCompatActivity {
 			refresh();
 		});
 		opacityRow.addView(opacitySlider, new LinearLayout.LayoutParams(-1, -2));
-		root.addView(opacityRow);
+		content.addView(opacityRow);
 
 		var note = new TextView(this);
 		note.setText("By default the captions follow your phone's own caption settings. If your phone has them off, white text on a black box is used.");
 		note.setTextColor(0xFF9AA0AC);
 		note.setTextSize(13);
 		note.setPadding(px(16), px(20), px(16), px(16));
-		root.addView(note);
+		content.addView(note);
 
 		setContentView(root);
 		refresh();
