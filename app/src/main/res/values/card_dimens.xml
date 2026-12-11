@@ -11,4 +11,5 @@
     <dimen name="details_hero_padding">20dp</dimen>
     <dimen name="watch_title_size">22sp</dimen>
     <dimen name="watch_series_size">15sp</dimen>
+    <dimen name="seek_gap">28dp</dimen>
 </resources>

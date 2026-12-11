@@ -288,6 +288,14 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		setupButton(binding.exit, this::finish);
 		setupButton(binding.settings, controller::openSettingsDialog);
 
+		// Back and forward 10 seconds, shown on the small video only
+		setupButton(binding.seekBack, () -> player.seekTo(Math.max(0, player.getCurrentPosition() - 10_000)));
+		setupButton(binding.seekForward, () -> {
+			var duration = player.getDuration();
+			var target = player.getCurrentPosition() + 10_000;
+			player.seekTo(duration > 0 ? Math.min(target, duration) : target);
+		});
+
 		binding.quickSkip.setVisibility(View.GONE);
 
 		binding.skipSegment.setOnClickListener(v -> {
@@ -1232,6 +1240,12 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		resizeControl(binding.pause, landscape ? 84 : 60, landscape ? 21 : 15);
 		resizeControl(binding.previous, landscape ? 62 : 46, landscape ? 16 : 11);
 		resizeControl(binding.next, landscape ? 62 : 46, landscape ? 16 : 11);
+
+		// Small video: -10 and +10 around play. Fullscreen: the previous and next buttons
+		binding.seekBack.setVisibility(landscape ? View.GONE : View.VISIBLE);
+		binding.seekForward.setVisibility(landscape ? View.GONE : View.VISIBLE);
+		binding.previous.setVisibility(landscape ? View.VISIBLE : View.GONE);
+		binding.next.setVisibility(landscape ? View.VISIBLE : View.GONE);
 		binding.fullscreen.setImageResource(landscape ? R.drawable.ic_close_fullscreen : R.drawable.ic_open_in_full);
 
 		applyInsets();

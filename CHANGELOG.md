@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.35
+
+- Player: back 10 and forward 10 second buttons around play on the small video. Fullscreen keeps the previous and next buttons as before
+
 ## 1.18.34
 
 - The video player is back to the original look and controls. The 1.18.32 player restyle (lock button, 10 second buttons, bottom label row) is removed
