@@ -30,6 +30,17 @@ public final class CaptionPrefs {
 	public static String style(Context context) { return prefs(context).getString("style", "system"); }
 	public static boolean noBox(Context context) { return prefs(context).getBoolean("no_box", false); }
 
+	/** How solid the dark box behind the captions is, 0 to 100. -1 means the style's own box is left as it is. */
+	public static int boxOpacity(Context context) { return prefs(context).getInt("box_opacity", -1); }
+	public static void setBoxOpacity(Context context, int percent) { prefs(context).edit().putInt("box_opacity", Math.max(0, Math.min(100, percent))).apply(); }
+
+	/** What the slider shows: the chosen value, or the box the current style has. */
+	public static int boxOpacityPercent(Context context) {
+		var chosen = boxOpacity(context);
+		if(chosen >= 0) return chosen;
+		return Math.round(Color.alpha(build(context, style(context), false, false).backgroundColor) * 100f / 255f);
+	}
+
 	public static String font(Context context) { return prefs(context).getString("font", "default"); }
 	public static void setFont(Context context, String value) { prefs(context).edit().putString("font", value).apply(); }
 
@@ -64,6 +75,11 @@ public final class CaptionPrefs {
 	/** The look of one preset, or the phone's own when "system" is chosen and the phone has captions on. */
 	@NonNull
 	public static CaptionStyleCompat styleFor(Context context, String key, boolean noBox) {
+		return build(context, key, noBox, true);
+	}
+
+	@NonNull
+	private static CaptionStyleCompat build(Context context, String key, boolean noBox, boolean withOpacity) {
 		var regular = Typeface.create("sans-serif", Typeface.NORMAL);
 		CaptionStyleCompat style;
 
@@ -93,6 +109,14 @@ public final class CaptionPrefs {
 			style = new CaptionStyleCompat(style.foregroundColor, Color.TRANSPARENT, Color.TRANSPARENT,
 					CaptionStyleCompat.EDGE_TYPE_OUTLINE, dark ? Color.WHITE : Color.BLACK,
 					style.typeface != null ? style.typeface : regular);
+		}
+
+		var opacity = boxOpacity(context);
+
+		if(withOpacity && !noBox && opacity >= 0) {
+			style = new CaptionStyleCompat(style.foregroundColor,
+					(style.backgroundColor & 0x00FFFFFF) | (Math.round(opacity * 2.55f) << 24),
+					style.windowColor, style.edgeType, style.edgeColor, style.typeface);
 		}
 
 		return style;

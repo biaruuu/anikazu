@@ -644,28 +644,37 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		var token = ++subtitleToken;
 		var config = subtitleItem;
 		var reset = !didSelectedVideo;
+		currentSubtitle = subtitles;
+		appliedOffset = com.biaruuu.anikazu.ui.CaptionPrefs.offsetMs(this);
 
-		if(config == null || MimeTypes.TEXT_SSA.equals(config.mimeType)) {
-			startMedia(config, reset);
+		if(config == null) {
+			startMedia(null, reset);
 			return;
 		}
 
-		// Text subtitles are downloaded first (a few seconds at most): they are then ready the moment the video starts
-		var srt = MimeTypes.APPLICATION_SUBRIP.equals(config.mimeType);
+		// Text subtitles are downloaded first: they are then ready the moment the video starts, with the chosen timing
+		var kind = MimeTypes.APPLICATION_SUBRIP.equals(config.mimeType) ? "srt" : MimeTypes.TEXT_SSA.equals(config.mimeType) ? "ass" : "vtt";
 		var url = config.uri.toString();
-		var offset = com.biaruuu.anikazu.ui.CaptionPrefs.offsetMs(this);
+		var offset = appliedOffset;
 		var headers = parseHeaders(video.getHeaders());
 
 		new Thread(() -> {
-			var file = SubtitleShift.fetch(getApplicationContext(), url, srt, offset, headers);
+			var file = SubtitleShift.fetch(getApplicationContext(), url, kind, offset, headers);
 
 			runOnUiThread(() -> {
 				if(isDestroyed() || token != subtitleToken) return;
+
+				if(file == null && offset != 0) {
+					android.widget.Toast.makeText(this, "Couldn't load the captions, timing could not be applied", android.widget.Toast.LENGTH_SHORT).show();
+				}
 
 				startMedia(file == null ? config : config.buildUpon().setUri(Uri.fromFile(file)).build(), reset);
 			});
 		}, "subtitle-load").start();
 	}
+
+	@Nullable private CatalogSubtitle currentSubtitle;
+	private int appliedOffset;
 
 	private int subtitleToken;
 
@@ -1444,6 +1453,12 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		// Applied again every time the player comes back, so a change in Settings is never missed
 		com.biaruuu.anikazu.ui.CaptionPrefs.apply(this, binding.subtitleView, 1f);
 		super.onResume();
+
+		// The caption timing was changed in Settings while the video was open: load the captions again with the new timing
+		if(player != null && video != null && currentSubtitle != null
+				&& com.biaruuu.anikazu.ui.CaptionPrefs.offsetMs(this) != appliedOffset) {
+			selectSubtitles(currentSubtitle);
+		}
 
 		if(!isVideoPaused) {
 			player.play();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.37
+
+- Caption timing is now applied every time: the subtitle download retries (it used to fall back to the original timing after one slow answer), ASS subtitles are shifted too, the original file is kept on the phone, and a timing change made in Settings reloads the captions of the video that is open
+- New slider "Dark box opacity" in the caption style settings, with the preview changing while you move it
+
 ## 1.18.36
 
 - Player in portrait: the video now fills the whole width right under the status bar. The empty bands on both sides (and the extra gap on top) came from the screen-edge swipe zones being counted as space; they are only used in fullscreen now

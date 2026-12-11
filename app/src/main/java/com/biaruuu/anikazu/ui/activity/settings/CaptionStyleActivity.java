@@ -33,6 +33,9 @@ import java.util.List;
 public class CaptionStyleActivity extends AppCompatActivity {
 	private SubtitleView preview;
 	private TextView sizeValue, styleValue, fontValue, timingValue;
+	private LinearLayout opacityRow;
+	private TextView opacityValue;
+	private com.google.android.material.slider.Slider opacitySlider;
 	private float dp;
 	private int previewHeight;
 
@@ -121,6 +124,41 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		boxRow.setOnClickListener(v -> toggle.toggle());
 		root.addView(boxRow);
 
+		// Opacity of the dark box, the preview above changes while the slider moves
+		opacityRow = new LinearLayout(this);
+		opacityRow.setOrientation(LinearLayout.VERTICAL);
+		opacityRow.setPadding(px(16), px(4), px(16), px(8));
+
+		var opacityHead = new LinearLayout(this);
+		opacityHead.setGravity(Gravity.CENTER_VERTICAL);
+		var opacityTitle = new TextView(this);
+		opacityTitle.setText("Dark box opacity");
+		opacityTitle.setTextColor(Color.WHITE);
+		opacityTitle.setTextSize(18);
+		opacityHead.addView(opacityTitle, new LinearLayout.LayoutParams(0, -2, 1));
+		opacityValue = new TextView(this);
+		opacityValue.setTextColor(0xFF9AA0AC);
+		opacityValue.setTextSize(16);
+		opacityHead.addView(opacityValue);
+		opacityRow.addView(opacityHead);
+
+		opacitySlider = new com.google.android.material.slider.Slider(this);
+		opacitySlider.setValueFrom(0);
+		opacitySlider.setValueTo(100);
+		opacitySlider.setStepSize(5);
+		opacitySlider.setValue(Math.round(CaptionPrefs.boxOpacityPercent(this) / 5f) * 5f);
+		var accentColor = android.content.res.ColorStateList.valueOf(ThemeManager.accentColor(this));
+		opacitySlider.setThumbTintList(accentColor);
+		opacitySlider.setTrackActiveTintList(accentColor);
+		opacitySlider.setTrackInactiveTintList(android.content.res.ColorStateList.valueOf(0x33FFFFFF));
+		opacitySlider.addOnChangeListener((slider, value, fromUser) -> {
+			if(!fromUser) return;
+			CaptionPrefs.setBoxOpacity(this, Math.round(value));
+			refresh();
+		});
+		opacityRow.addView(opacitySlider, new LinearLayout.LayoutParams(-1, -2));
+		root.addView(opacityRow);
+
 		var note = new TextView(this);
 		note.setText("By default the captions follow your phone's own caption settings. If your phone has them off, white text on a black box is used.");
 		note.setTextColor(0xFF9AA0AC);
@@ -164,6 +202,13 @@ public class CaptionStyleActivity extends AppCompatActivity {
 		styleValue.setText(CaptionPrefs.label(CaptionPrefs.STYLE_KEYS, CaptionPrefs.STYLE_LABELS, CaptionPrefs.style(this)));
 		fontValue.setText(CaptionFonts.find(CaptionPrefs.font(this)).label());
 		timingValue.setText(timingLabel(CaptionPrefs.offsetMs(this)));
+
+		if(opacityRow != null) {
+			var boxOn = !CaptionPrefs.noBox(this);
+			opacityValue.setText(CaptionPrefs.boxOpacityPercent(this) + "%");
+			opacitySlider.setEnabled(boxOn);
+			opacityRow.setAlpha(boxOn ? 1f : .4f);
+		}
 
 		// The player shows captions over the full screen height, the preview is smaller
 		var screen = Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
