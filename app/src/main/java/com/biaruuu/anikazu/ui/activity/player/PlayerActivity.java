@@ -168,11 +168,11 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		applyBoost();
 
-		binding.doubleTapBackward.setOnTouchListener((view, event) -> gestures.onTouchEventLeft(event));
-		binding.doubleTapForward.setOnTouchListener((view, event) -> gestures.onTouchEventRight(event));
+		binding.doubleTapBackward.setOnTouchListener((view, event) -> !controlsLocked && gestures.onTouchEventLeft(event));
+		binding.doubleTapForward.setOnTouchListener((view, event) -> !controlsLocked && gestures.onTouchEventRight(event));
 
 		binding.doubleTapBackward.setOnClickListener(view -> {
-			if(doubleTapSeek == 0) {
+			if(doubleTapSeek == 0 || controlsLocked) {
 				controller.toggleUiVisibility();
 				return;
 			}
@@ -204,7 +204,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		});
 
 		binding.doubleTapForward.setOnClickListener(view -> {
-			if(doubleTapSeek == 0) {
+			if(doubleTapSeek == 0 || controlsLocked) {
 				controller.toggleUiVisibility();
 				return;
 			}
@@ -278,6 +278,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 				if(isDestroyed()) return;
 				controller.updateTimers();
 				updateSkipButton();
+				updateStatusBar();
 				runDelayed(this, 500);
 			}
 		};
@@ -287,6 +288,7 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 
 		setupButton(binding.exit, this::finish);
 		setupButton(binding.settings, controller::openSettingsDialog);
+		setupWatchControls();
 
 		binding.quickSkip.setVisibility(View.GONE);
 
@@ -1229,12 +1231,97 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 		page.getRoot().setBackgroundColor(landscape ? Color.BLACK : Color.BLACK);
 
 		// Smaller controls on the small stage
-		resizeControl(binding.pause, landscape ? 84 : 60, landscape ? 21 : 15);
-		resizeControl(binding.previous, landscape ? 62 : 46, landscape ? 16 : 11);
-		resizeControl(binding.next, landscape ? 62 : 46, landscape ? 16 : 11);
+		resizeControl(binding.pause, landscape ? 76 : 56, landscape ? 19 : 14);
+		resizeControl(binding.seekBack, landscape ? 56 : 44, 0);
+		resizeControl(binding.seekForward, landscape ? 56 : 44, 0);
 		binding.fullscreen.setImageResource(landscape ? R.drawable.ic_close_fullscreen : R.drawable.ic_open_in_full);
 
 		applyInsets();
+	}
+
+	private boolean controlsLocked;
+	private String lastClock = "", lastAudioLabel = "", lastQualityLabel = "";
+
+	/** Lock, back and forward 10 seconds, and the Version / Captions / Episodes / Quality row. */
+	private void setupWatchControls() {
+		setupButton(binding.seekBack, () -> player.seekTo(Math.max(0, player.getCurrentPosition() - 10_000)));
+
+		setupButton(binding.seekForward, () -> {
+			var duration = player.getDuration();
+			var target = player.getCurrentPosition() + 10_000;
+			player.seekTo(duration > 0 ? Math.min(target, duration) : target);
+		});
+
+		setupButton(binding.lock, () -> setControlsLocked(!controlsLocked));
+		setupButton(binding.next, () -> {
+			if(nextEpisode == null) return;
+			if(player != null) player.stop();
+			startEpisode(nextEpisode);
+		});
+
+		setupButton(binding.audioLabel, () -> controller.openQualityDialog(false));
+		setupButton(binding.qualityLabel, controller::openResolutionDialog);
+
+		// Episodes: leave fullscreen first, then the page's own list of episodes
+		setupButton(binding.episodesLabel, () -> {
+			if(isFullscreen()) {
+				binding.fullscreen.performClick();
+			} else {
+				finish();
+			}
+		});
+	}
+
+	/** Locked: only the lock button stays, so a touch in your pocket or from a child can't skip or change anything. */
+	private void setControlsLocked(boolean locked) {
+		controlsLocked = locked;
+		var state = locked ? View.GONE : View.VISIBLE;
+
+		for(var view : new View[] { binding.topBar, binding.centerControls, binding.bottomControls, binding.slider, binding.bottomActions }) {
+			view.setVisibility(state);
+		}
+
+		binding.lock.setImageResource(locked ? R.drawable.ic_lock_filled : R.drawable.ic_lock_open_filled);
+		binding.lock.setContentDescription(locked ? "Unlock controls" : "Lock controls");
+	}
+
+	/** Clock with battery, the Version and Quality labels and the next button. Only touches a view when its text changed. */
+	private void updateStatusBar() {
+		var clock = android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date());
+		var battery = getSystemService(android.os.BatteryManager.class);
+
+		if(battery != null) {
+			var level = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+			if(level > 0) clock += " \u00b7 " + level + "%";
+		}
+
+		if(!clock.equals(lastClock)) {
+			lastClock = clock;
+			binding.clock.setText(clock);
+		}
+
+		var audio = video == null ? "Version" : isDubTitle(video.getTitle()) ? "Dubbed" : "Subbed";
+
+		if(!audio.equals(lastAudioLabel)) {
+			lastAudioLabel = audio;
+			binding.audioLabel.setText(audio);
+		}
+
+		var mode = getQualityMode();
+		var quality = switch(mode) {
+			case "highest" -> "Highest";
+			case "moderate" -> "Moderate";
+			case "saver" -> "Data Saver";
+			case "auto" -> "Auto";
+			default -> mode.startsWith("h:") ? mode.substring(2) + "P" : "Quality";
+		};
+
+		if(!quality.equals(lastQualityLabel)) {
+			lastQualityLabel = quality;
+			binding.qualityLabel.setText(quality);
+		}
+
+		binding.next.setAlpha(nextEpisode != null ? 1f : .4f);
 	}
 
 	private void resizeControl(@NonNull View view, int sizeDp, int paddingDp) {

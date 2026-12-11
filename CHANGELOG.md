@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.32
+
+- Player revamp: new controls with a lock button, back and forward 10 seconds, a clock with battery, and a bottom row for Version (Sub or Dub), Captions, Episodes and Quality. Sizes follow the screen
+
 ## 1.18.31
 
 - Settings search: a search bar on the main Settings screen finds any setting by name or description, and a tap opens the screen it lives in (written in Kotlin)

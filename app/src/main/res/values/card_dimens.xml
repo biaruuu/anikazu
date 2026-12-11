@@ -9,4 +9,7 @@
     <dimen name="row_gap">8dp</dimen>
     <dimen name="details_hero_height">440dp</dimen>
     <dimen name="details_hero_padding">20dp</dimen>
+    <dimen name="player_title_size">15sp</dimen>
+    <dimen name="player_seek_size">44dp</dimen>
+    <dimen name="player_center_gap">22dp</dimen>
 </resources>
