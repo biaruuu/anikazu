@@ -7,8 +7,5 @@
     <dimen name="row_title_gap">14dp</dimen>
     <dimen name="details_hero_height">470dp</dimen>
     <dimen name="details_hero_padding">24dp</dimen>
-    <dimen name="player_title_size">16sp</dimen>
-    <dimen name="player_seek_size">50dp</dimen>
-    <dimen name="player_center_gap">30dp</dimen>
     <dimen name="watch_title_size">24sp</dimen>
 </resources>

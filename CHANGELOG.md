@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.34
+
+- The video player is back to the original look and controls. The 1.18.32 player restyle (lock button, 10 second buttons, bottom label row) is removed
+
 ## 1.18.33
 
 - Watch page: title, series name and side margins follow the screen size and line up with the rest of the app
