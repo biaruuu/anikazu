@@ -106,6 +106,8 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	private int autoIndex = 0, boostDb = 0;
 	private ScreenPlayerPageBinding page;
 	@Nullable private Insets lastInsets;
+	// Without the edge-swipe zones: on the small video those would show up as black bands on both sides
+	@Nullable private Insets lastBarInsets;
 	@Nullable private String seriesTitle, globalId, seriesArt;
 	private LoudnessEnhancer enhancer;
 	protected ExoPlayer player;
@@ -1273,8 +1275,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 			ViewUtil.setBottomMargin(binding.slider, lastInsets.bottom);
 		} else {
 			// Below the status bar, the list of details leaves room for the navigation bar
-			page.getRoot().setPadding(lastInsets.left, lastInsets.top, lastInsets.right, 0);
-			page.detailsPanel.setPadding(0, 0, 0, lastInsets.bottom + dp(16));
+			var bars = lastBarInsets != null ? lastBarInsets : lastInsets;
+			page.getRoot().setPadding(bars.left, bars.top, bars.right, 0);
+			page.detailsPanel.setPadding(0, 0, 0, bars.bottom + dp(16));
 			ViewUtil.setLeftMargin(binding.exit, 0);
 			ViewUtil.setLeftMargin(binding.slider, 0);
 			ViewUtil.setLeftMargin(binding.bottomControls, 0);
@@ -1478,6 +1481,9 @@ public class PlayerActivity extends AppCompatActivity implements Player.Listener
 	private void applyFullscreen() {
 		ViewUtil.setOnApplyInsetsListener(getWindow().getDecorView(), insets -> {
 			lastInsets = insets.getInsets(UI_INSETS);
+			lastBarInsets = insets.getInsets(WindowInsetsCompat.Type.displayCutout()
+					| WindowInsetsCompat.Type.statusBars()
+					| WindowInsetsCompat.Type.navigationBars());
 			applyInsets();
 		});
 	}

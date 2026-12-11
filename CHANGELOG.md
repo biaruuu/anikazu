@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.36
+
+- Player in portrait: the video now fills the whole width right under the status bar. The empty bands on both sides (and the extra gap on top) came from the screen-edge swipe zones being counted as space; they are only used in fullscreen now
+
 ## 1.18.35
 
 - Player: back 10 and forward 10 second buttons around play on the small video. Fullscreen keeps the previous and next buttons as before
