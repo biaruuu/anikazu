@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.33
+
+- Watch page: title, series name and side margins follow the screen size and line up with the rest of the app
+
 ## 1.18.32
 
 - Player revamp: new controls with a lock button, back and forward 10 seconds, a clock with battery, and a bottom row for Version (Sub or Dub), Captions, Episodes and Quality. Sizes follow the screen

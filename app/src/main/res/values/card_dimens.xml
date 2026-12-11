@@ -12,4 +12,6 @@
     <dimen name="player_title_size">15sp</dimen>
     <dimen name="player_seek_size">44dp</dimen>
     <dimen name="player_center_gap">22dp</dimen>
+    <dimen name="watch_title_size">22sp</dimen>
+    <dimen name="watch_series_size">15sp</dimen>
 </resources>
